@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.2/dist/mqtt.min.js"></script>
 <title>IrQiKey Ular Tangga — Exact Preview Edition</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
@@ -1003,62 +1003,48 @@ function isMyTurn() {
   return Boolean(cur && cur.id === state.localPlayerId);
 }
 
-// --- Real-Time Transport (WebRTC PeerJS for 2-5 cross-device players + BroadcastChannel) ---
+// --- Real-Time Transport (MQTT over Secure WebSocket WSS: Android Chrome + iOS Safari + 4G/5G + WiFi) ---
 const Net = (() => {
-  let peer = null;
-  let hostConn = null;
-  const clientConns = new Map(); // peerId -> DataConnection (kept alive until close!)
+  let client = null;
   let bc = null;
+  let roomTopic = "";
+  let brokerIdx = 0;
+  let failoverTimer = null;
 
-  const PEER_CONFIG = {
-    debug: 0,
-    config: {
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "stun:stun2.l.google.com:19302" },
-        { urls: "stun:stun3.l.google.com:19302" },
-        { urls: "stun:stun4.l.google.com:19302" }
-      ]
-    }
-  };
+  const BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt"
+  ];
 
   function disconnect() {
+    if (failoverTimer) { clearTimeout(failoverTimer); failoverTimer = null; }
     if (state.joinRetryInterval) { clearInterval(state.joinRetryInterval); state.joinRetryInterval = null; }
     if (state.lobbySyncInterval) { clearInterval(state.lobbySyncInterval); state.lobbySyncInterval = null; }
     try { if (bc) { bc.close(); bc = null; } } catch (e) {}
-    try { if (hostConn) { hostConn.close(); hostConn = null; } } catch (e) {}
-    clientConns.forEach(c => { try { c.close(); } catch (e) {} });
-    clientConns.clear();
-    try { if (peer) { peer.destroy(); peer = null; } } catch (e) {}
+    try { if (client) { client.end(true); client = null; } } catch (e) {}
     state.netStatus = "local";
     state.joinedConfirmed = false;
   }
 
-  function sendToHost(msg) {
-    if (hostConn && hostConn.open) {
-      try { hostConn.send(msg); } catch (e) {}
+  function publishRoom(msg) {
+    const wrapped = { ...msg, _sender: state.localPlayerId };
+    if (client && client.connected && roomTopic) {
+      try { client.publish(roomTopic, JSON.stringify(wrapped), { qos: 0, retain: false }); } catch (e) {}
     }
     if (bc) {
-      try { bc.postMessage({ ...msg, _sender: state.localPlayerId }); } catch (e) {}
+      try { bc.postMessage(wrapped); } catch (e) {}
     }
   }
 
-  function broadcastFromHost(msg) {
-    clientConns.forEach((c) => {
-      if (c && c.open) {
-        try { c.send(msg); } catch (e) {}
-      }
-    });
-    if (bc) {
-      try { bc.postMessage({ ...msg, _sender: state.localPlayerId }); } catch (e) {}
-    }
-  }
+  function sendToHost(msg) { publishRoom(msg); }
+  function broadcastFromHost(msg) { publishRoom(msg); }
 
   function connectRoom(roomCode, isHost, onMessage) {
     disconnect();
     state.netStatus = "connecting";
     state.joinedConfirmed = isHost;
+    roomTopic = "irqikey/ut/v5/room/" + roomCode;
+    brokerIdx = 0;
 
     try {
       if (typeof BroadcastChannel !== "undefined") {
@@ -1070,88 +1056,114 @@ const Net = (() => {
       }
     } catch (e) {}
 
-    if (typeof Peer === "undefined") {
+    if (typeof mqtt === "undefined") {
       state.netStatus = "local";
       renderActionZone();
       return;
     }
 
-    try {
-      const peerId = isHost ? ("irqikey-ut-room-" + roomCode) : ("irqikey-ut-p-" + state.localPlayerId);
-      peer = new Peer(peerId, PEER_CONFIG);
+    function tryConnectBroker(idx) {
+      if (failoverTimer) { clearTimeout(failoverTimer); failoverTimer = null; }
+      if (client) { try { client.end(true); } catch (e) {} client = null; }
+      if (idx >= BROKERS.length) {
+        state.netStatus = "local";
+        renderActionZone();
+        return;
+      }
 
-      peer.on("open", () => {
-        if (isHost) {
+      const url = BROKERS[idx];
+      try {
+        const cid = "irqikey_" + state.localPlayerId + "_" + Math.floor(Math.random() * 9999);
+        const c = mqtt.connect(url, {
+          clientId: cid,
+          clean: true,
+          keepalive: 25,
+          connectTimeout: 5500,
+          reconnectPeriod: 2000
+        });
+        client = c;
+
+        // If broker 1 fails to connect within 5.5s, automatically switch to backup broker
+        failoverTimer = setTimeout(() => {
+          if (client === c && !c.connected) {
+            tryConnectBroker(idx + 1);
+          }
+        }, 5800);
+
+        c.on("connect", () => {
+          if (failoverTimer) { clearTimeout(failoverTimer); failoverTimer = null; }
           state.netStatus = "online";
-          renderActionZone();
-          if (state.lobbySyncInterval) clearInterval(state.lobbySyncInterval);
-          state.lobbySyncInterval = setInterval(() => {
-            if (state.isHost && (state.phase === "lobby" || state.phase === "ready")) {
+          c.subscribe(roomTopic, { qos: 0 }, () => {
+            renderActionZone();
+            if (state.isHost && msg.type === "SYNC_STATE" && msg.hostId && msg.hostId !== state.localPlayerId) {
+    // Another Host already owns this Room Code -> auto-merge so nobody gets stuck in separate rooms!
+    const otherBigger = (msg.players && msg.players.length > state.players.length) ||
+                        (msg.players && msg.players.length === state.players.length && msg.hostId < state.localPlayerId);
+    if (otherBigger && state.phase === "lobby") {
+      state.isHost = false;
+      state.joinedConfirmed = false;
+      if (state.lobbySyncInterval) { clearInterval(state.lobbySyncInterval); state.lobbySyncInterval = null; }
+      const me = getLocalPlayer();
+      if (me) {
+        Net.sendToHost({ type: "JOIN_REQ", player: { id: me.id, name: me.name, mascotId: me.mascotId } });
+      }
+      applySyncedState(msg);
+      return;
+    }
+  }
+
+  if (state.isHost) {
               hostSyncAll();
-            }
-          }, 2500);
-        } else {
-          const connectToHost = () => {
-            if (!peer || peer.destroyed) return;
-            const conn = peer.connect("irqikey-ut-room-" + roomCode, { reliable: true });
-            hostConn = conn;
-            conn.on("open", () => {
-              state.netStatus = "online";
-              onMessage({ type: "_CLIENT_CONNECTED" }, conn);
+              if (state.lobbySyncInterval) clearInterval(state.lobbySyncInterval);
+              state.lobbySyncInterval = setInterval(() => {
+                if (state.isHost && (state.phase === "lobby" || state.phase === "ready")) {
+                  hostSyncAll();
+                }
+              }, 2200);
+            } else {
+              onMessage({ type: "_CLIENT_CONNECTED" }, null);
               let tries = 0;
               if (state.joinRetryInterval) clearInterval(state.joinRetryInterval);
               state.joinRetryInterval = setInterval(() => {
                 tries++;
-                if (state.joinedConfirmed || tries > 10 || !hostConn || !hostConn.open) {
+                if (state.joinedConfirmed || tries > 18 || state.phase === "setup") {
                   clearInterval(state.joinRetryInterval);
                   state.joinRetryInterval = null;
                   return;
                 }
-                onMessage({ type: "_CLIENT_CONNECTED" }, hostConn);
-              }, 1100);
-            });
-            conn.on("data", (data) => onMessage(data, conn));
-            conn.on("close", () => {
-              if (state.phase !== "setup") {
-                state.netStatus = "connecting";
-                renderActionZone();
-              }
-            });
-            conn.on("error", () => { state.netStatus = "local"; renderActionZone(); });
-          };
-          connectToHost();
-        }
-      });
-
-      if (isHost) {
-        peer.on("connection", (conn) => {
-          const remoteId = conn.peer || ("c_" + Math.random().toString(36).slice(2, 7));
-          clientConns.set(remoteId, conn);
-          conn.on("open", () => {
-            clientConns.set(remoteId, conn);
-            try { conn.send(serializeRoomState()); } catch (e) {}
-          });
-          conn.on("data", (data) => onMessage(data, conn));
-          conn.on("close", () => {
-            clientConns.delete(remoteId);
-          });
-          conn.on("error", () => {
-            clientConns.delete(remoteId);
+                onMessage({ type: "_CLIENT_CONNECTED" }, null);
+              }, 1200);
+            }
           });
         });
-      }
 
-      peer.on("error", (err) => {
-        if (err && err.type === "unavailable-id" && isHost) {
-          showToast("Kode Room ini sedang dipakai Host lain. Coba acak Kode Room!", 3200);
-        }
-        state.netStatus = "local";
-        renderActionZone();
-      });
-    } catch (e) {
-      state.netStatus = "local";
-      renderActionZone();
+        c.on("message", (topic, payload) => {
+          if (topic !== roomTopic) return;
+          try {
+            const msg = JSON.parse(payload.toString());
+            if (!msg || msg._sender === state.localPlayerId) return;
+            onMessage(msg, null);
+          } catch (e) {}
+        });
+
+        c.on("offline", () => {
+          if (state.phase !== "setup") {
+            state.netStatus = "connecting";
+            renderActionZone();
+          }
+        });
+
+        c.on("error", () => {
+          if (!c.connected) {
+            tryConnectBroker(idx + 1);
+          }
+        });
+      } catch (e) {
+        tryConnectBroker(idx + 1);
+      }
     }
+
+    tryConnectBroker(0);
   }
 
   return { connectRoom, disconnect, sendToHost, broadcastFromHost };
@@ -1160,6 +1172,7 @@ const Net = (() => {
 function serializeRoomState() {
   return {
     type: "SYNC_STATE",
+    hostId: state.localPlayerId,
     roomCode: state.roomCode,
     phase: state.phase,
     readySeconds: state.readySeconds,
@@ -1655,8 +1668,10 @@ function renderActionZone() {
 
   const me = getLocalPlayer();
   const netLabel = state.netStatus === "online"
-    ? `<span class="net-badge">🟢 Real-Time Aktif • ROOM ${state.roomCode}</span>`
-    : `<span class="net-badge local">📡 Mode Lokal / Preview • ROOM ${state.roomCode}</span>`;
+    ? `<span class="net-badge">🟢 Online Real-Time • ROOM ${state.roomCode}</span>`
+    : (state.netStatus === "connecting"
+        ? `<span class="net-badge local">🟡 Menghubungkan Server... • ROOM ${state.roomCode}</span>`
+        : `<span class="net-badge local">📡 Mode Lokal / Offline • ROOM ${state.roomCode}</span>`);
 
   if (state.phase === "lobby") {
     const canStartReady = state.isHost && state.players.length >= 2;
