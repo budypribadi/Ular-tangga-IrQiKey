@@ -640,6 +640,102 @@
     border-radius: 12px; padding: 7px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
   }
   .btn-bot-add:hover { background: #FEF3C7; }
+
+  /* Quick Emote & Chat Dock (Bottom-Left, never blocks board or quiz card) */
+  .chat-dock {
+    position: absolute; left: 1.4%; bottom: 2.2%; z-index: 28;
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(255, 253, 246, 0.94); border: 2px solid #E9D3AE;
+    border-radius: 999px; padding: 4px 7px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.22); backdrop-filter: blur(4px);
+  }
+  .chat-dock.hidden { display: none; }
+  .quick-emo-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: #FFF7E4; font-size: 16px; cursor: pointer;
+    display: grid; place-items: center; transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .quick-emo-btn:hover { transform: scale(1.18); background: #FDE68A; }
+  .quick-emo-btn:active { transform: scale(0.92); }
+  .btn-open-chat {
+    border: none; border-radius: 999px; padding: 6px 11px;
+    background: linear-gradient(180deg, #4CC4FF, #1E92E5);
+    color: #FFF; font-size: 11.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 3px 0 #166EB1; display: flex; align-items: center; gap: 4px;
+  }
+  .btn-open-chat:active { transform: translateY(1px); }
+
+  .chat-popover {
+    position: absolute; left: 1.4%; bottom: 10.5%; z-index: 32;
+    width: min(310px, 44vw); background: rgba(255, 253, 247, 0.97);
+    border: 2.5px solid #E9D3AE; border-radius: 18px; padding: 10px 11px;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 8px;
+  }
+  .chat-popover.hidden { display: none; }
+  .chat-pop-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 900; color: #5C4327;
+  }
+  .chat-pop-close {
+    border: none; background: #FEE2E2; color: #DC2626; width: 22px; height: 22px;
+    border-radius: 50%; font-weight: 900; cursor: pointer; line-height: 1;
+  }
+  .chat-emo-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .chat-phrase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .chat-phrase-btn {
+    border: 1.5px solid #E8D5B5; background: #FFF8EA; color: #4A3520;
+    border-radius: 10px; padding: 6px 7px; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; text-align: left; transition: transform 0.1s, background 0.12s;
+  }
+  .chat-phrase-btn:hover { background: #FEF08A; border-color: #EAB308; transform: translateY(-1px); }
+  .chat-input-row { display: flex; gap: 5px; }
+  .chat-text-input {
+    flex: 1; min-width: 0; border: 2px solid #E5CCA0; border-radius: 10px;
+    padding: 6px 9px; font-size: 11.5px; font-weight: 700; color: #3A2A20; background: #FFF;
+  }
+  .chat-send-btn {
+    border: none; border-radius: 10px; padding: 6px 11px;
+    background: linear-gradient(180deg, #4FD97A, #27B354); color: #FFF;
+    font-size: 12px; font-weight: 900; cursor: pointer;
+  }
+
+  /* Live Speech Bubble & Floating Reaction Layer */
+  .player-card { position: relative; }
+  .player-bubble {
+    position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+    background: #FFFFFF; color: #2D221E; border: 2px solid #F59E0B;
+    border-radius: 14px; padding: 5px 10px; font-size: 11px; font-weight: 900;
+    white-space: nowrap; box-shadow: 0 8px 18px rgba(0,0,0,0.22); z-index: 40;
+    animation: popBubble 0.22s ease-out;
+  }
+  .player-bubble.is-emo { font-size: 22px; padding: 3px 10px; border-color: #38BDF8; }
+  .player-bubble::before {
+    content: ""; position: absolute; top: -6px; left: 50%; transform: translateX(-50%) rotate(45deg);
+    width: 10px; height: 10px; background: #FFF; border-left: 2px solid #F59E0B; border-top: 2px solid #F59E0B;
+  }
+  .player-bubble.is-emo::before { border-color: #38BDF8; }
+  @keyframes popBubble {
+    0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.75); }
+    100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  }
+  .float-react {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    z-index: 55; pointer-events: none; font-weight: 900;
+    background: rgba(255, 253, 245, 0.96); border: 2.5px solid #F59E0B;
+    color: #3A2A20; padding: 7px 16px; border-radius: 999px; font-size: 15px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.25);
+    animation: floatUpReact 2.2s ease-out forwards;
+  }
+  .float-react.is-emo {
+    background: transparent; border: none; box-shadow: none; font-size: 46px; padding: 0;
+    text-shadow: 0 6px 14px rgba(0,0,0,0.28);
+  }
+  @keyframes floatUpReact {
+    0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.6); }
+    16%  { opacity: 1; transform: translate(-50%, -55%) scale(1.08); }
+    80%  { opacity: 1; transform: translate(-50%, -115%) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -155%) scale(0.95); }
+  }
 </style>
 </head>
 <body>
@@ -711,6 +807,42 @@
       <h2 id="victoryTitle" class="victory-title">Selamat!</h2>
       <p id="victorySub" class="victory-sub">Berhasil menaklukkan Kotak 50 FINISH!</p>
       <button id="btnPlayAgain" class="btn-primary" type="button">🔄 Main Lagi (Acak 500 Soal Baru)</button>
+    </div>
+  </div>
+
+  <!-- Quick Emote & Quick Chat Bar (Gameplay Screen) -->
+  <div id="chatDock" class="chat-dock hidden">
+    <button class="quick-emo-btn" type="button" data-quick-emo="🔥" title="Semangat!">🔥</button>
+    <button class="quick-emo-btn" type="button" data-quick-emo="👏" title="Keren!">👏</button>
+    <button class="quick-emo-btn" type="button" data-quick-emo="😂" title="Lucu!">😂</button>
+    <button class="quick-emo-btn" type="button" data-quick-emo="🎉" title="Hore!">🎉</button>
+    <button id="btnOpenChat" class="btn-open-chat" type="button">💬 Chat</button>
+  </div>
+
+  <div id="chatPopover" class="chat-popover hidden">
+    <div class="chat-pop-head">
+      <span>💬 Quick Emote &amp; Chat</span>
+      <button id="btnCloseChat" class="chat-pop-close" type="button">×</button>
+    </div>
+    <div class="chat-emo-row">
+      <button class="quick-emo-btn" type="button" data-quick-emo="🔥">🔥</button>
+      <button class="quick-emo-btn" type="button" data-quick-emo="👏">👏</button>
+      <button class="quick-emo-btn" type="button" data-quick-emo="😂">😂</button>
+      <button class="quick-emo-btn" type="button" data-quick-emo="😮">😮</button>
+      <button class="quick-emo-btn" type="button" data-quick-emo="🎉">🎉</button>
+      <button class="quick-emo-btn" type="button" data-quick-emo="❤️">❤️</button>
+    </div>
+    <div class="chat-phrase-grid">
+      <button class="chat-phrase-btn" type="button" data-quick-chat="AYO SEMANGAT!! 💪">AYO SEMANGAT!! 💪</button>
+      <button class="chat-phrase-btn" type="button" data-quick-chat="KEREN BANGET! 🌟">KEREN BANGET! 🌟</button>
+      <button class="chat-phrase-btn" type="button" data-quick-chat="HATI-HATI ULAR! 🐍">HATI-HATI ULAR! 🐍</button>
+      <button class="chat-phrase-btn" type="button" data-quick-chat="YESSS! NAIK TANGGA! 🪜">YESSS! NAIK TANGGA! 🪜</button>
+      <button class="chat-phrase-btn" type="button" data-quick-chat="GILIRAN KAMU! 🎲">GILIRAN KAMU! 🎲</button>
+      <button class="chat-phrase-btn" type="button" data-quick-chat="BISA YUK! 🚀">BISA YUK! 🚀</button>
+    </div>
+    <div class="chat-input-row">
+      <input id="chatTextInput" class="chat-text-input" type="text" maxlength="36" placeholder="Tulis pesan singkat..." />
+      <button id="btnSendChat" class="chat-send-btn" type="button">➤</button>
     </div>
   </div>
 
@@ -1083,6 +1215,9 @@ function handleNetMessage(msg, conn) {
       if (cur && cur.id === msg.playerId && state.phase === "quiz" && !state.quizLocked) {
         executeHostAnswer(msg.picked);
       }
+    } else if (msg.type === "CHAT_EMOTE") {
+      displayChatEmote(msg.playerId, msg.name, msg.text, Boolean(msg.isEmoji));
+      Net.broadcastFromHost(msg);
     }
   } else {
     if (msg.type === "SYNC_STATE") {
@@ -1098,6 +1233,8 @@ function handleNetMessage(msg, conn) {
       if (p) animateSlideToTile(p, msg.destTile, () => {});
     } else if (msg.type === "TOAST") {
       showToast(msg.text, 2400);
+    } else if (msg.type === "CHAT_EMOTE") {
+      displayChatEmote(msg.playerId, msg.name, msg.text, Boolean(msg.isEmoji));
     }
   }
 }
@@ -1420,7 +1557,7 @@ function renderPlayersStrip() {
       badgeHtml = `<span class="p-turn-tag tile-pill">K.${p.tile}</span>`;
     }
     return `
-      <div class="player-card ${isTurn ? "active-turn" : ""} ${p.ready && state.phase === "ready" ? "is-ready" : ""} ${p.kicked ? "kicked" : ""}">
+      <div class="player-card ${isTurn ? "active-turn" : ""} ${p.ready && state.phase === "ready" ? "is-ready" : ""} ${p.kicked ? "kicked" : ""}" data-pid="${p.id}">
         <div class="p-avatar" style="background:${p.cardTint};"><img src="${p.mascot.img}" alt="${p.mascot.label}" /></div>
         <div class="p-name">${p.name}${isMe ? " ★" : ""}</div>
         ${badgeHtml}
@@ -1431,7 +1568,12 @@ function renderPlayersStrip() {
 
 function renderActionZone() {
   const zone = document.getElementById("actionZone");
-  if (state.phase === "setup" || state.phase === "victory") { zone.innerHTML = ""; return; }
+  const dock = document.getElementById("chatDock");
+  const pop = document.getElementById("chatPopover");
+  const inGame = (state.phase !== "setup" && state.phase !== "victory");
+  if (dock) dock.classList.toggle("hidden", !inGame);
+  if (!inGame && pop) pop.classList.add("hidden");
+  if (!inGame) { zone.innerHTML = ""; return; }
 
   const me = getLocalPlayer();
   const netLabel = state.netStatus === "online"
@@ -1840,6 +1982,80 @@ document.getElementById("btnMusic").addEventListener("click", () => {
   btn.classList.toggle("muted", muted);
   btn.textContent = muted ? "🔇" : "🎵";
   showToast(muted ? "Musik latar asli dimatikan" : "🎵 Musik latar asli 75 BPM aktif (volume 50%)");
+});
+
+
+// ============================================================
+// 7B. QUICK EMOTE & QUICK CHAT (REAL-TIME SYNC)
+// ============================================================
+const bubbleTimers = {};
+function displayChatEmote(playerId, senderName, text, isEmoji) {
+  AudioEngine.sfx("pop");
+  // 1. Speech bubble right beneath sender's avatar card in top-right HUD
+  const card = document.querySelector(`.player-card[data-pid="${playerId}"]`);
+  if (card) {
+    const oldB = card.querySelector(".player-bubble");
+    if (oldB) oldB.remove();
+    const b = document.createElement("div");
+    b.className = "player-bubble" + (isEmoji ? " is-emo" : "");
+    b.textContent = text;
+    card.appendChild(b);
+    if (bubbleTimers[playerId]) clearTimeout(bubbleTimers[playerId]);
+    bubbleTimers[playerId] = setTimeout(() => { if (b.parentNode) b.remove(); }, 3200);
+  }
+  // 2. Floating animated reaction over the stage
+  const stage = document.getElementById("gameStage");
+  if (stage) {
+    const fl = document.createElement("div");
+    fl.className = "float-react" + (isEmoji ? " is-emo" : "");
+    fl.textContent = isEmoji ? text : `${senderName}: "${text}"`;
+    stage.appendChild(fl);
+    setTimeout(() => { if (fl.parentNode) fl.remove(); }, 2250);
+  }
+}
+
+function sendQuickChatOrEmote(text, isEmoji) {
+  const clean = String(text || "").trim().slice(0, 36);
+  if (!clean) return;
+  const me = getLocalPlayer();
+  const pid = me ? me.id : state.localPlayerId;
+  const pname = me ? me.name : state.setupSelectedName;
+  displayChatEmote(pid, pname, clean, isEmoji);
+  const payload = { type: "CHAT_EMOTE", playerId: pid, name: pname, text: clean, isEmoji };
+  if (state.isHost) Net.broadcastFromHost(payload);
+  else Net.sendToHost(payload);
+  document.getElementById("chatPopover").classList.add("hidden");
+}
+
+document.getElementById("btnOpenChat").addEventListener("click", () => {
+  AudioEngine.sfx("pop");
+  document.getElementById("chatPopover").classList.toggle("hidden");
+});
+document.getElementById("btnCloseChat").addEventListener("click", () => {
+  document.getElementById("chatPopover").classList.add("hidden");
+});
+document.querySelectorAll("[data-quick-emo]").forEach(btn => {
+  btn.addEventListener("click", () => sendQuickChatOrEmote(btn.getAttribute("data-quick-emo"), true));
+});
+document.querySelectorAll("[data-quick-chat]").forEach(btn => {
+  btn.addEventListener("click", () => sendQuickChatOrEmote(btn.getAttribute("data-quick-chat"), false));
+});
+document.getElementById("btnSendChat").addEventListener("click", () => {
+  const inp = document.getElementById("chatTextInput");
+  if (inp && inp.value.trim()) {
+    sendQuickChatOrEmote(inp.value, false);
+    inp.value = "";
+  }
+});
+document.getElementById("chatTextInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const inp = document.getElementById("chatTextInput");
+    if (inp && inp.value.trim()) {
+      sendQuickChatOrEmote(inp.value, false);
+      inp.value = "";
+    }
+  }
 });
 
 // ============================================================
