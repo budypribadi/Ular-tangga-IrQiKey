@@ -1,36 +1,30 @@
-# ASSET INVENTORY — IrQiKey Ular Tangga (Exact Visual & Audio Matching)
+# Inventaris Asset — IrQiKey Ular Tangga (Exact Preview Preservation)
 
-Semua aset di bawah ini telah diverifikasi keberadaannya, case-sensitivity path, dan keterhubungannya di dalam `index.html`.
-
-| Nama File | Lokasi File | Jenis Aset | Penggunaan | Halaman / Scene | Status Integrasi |
+| No | Nama File | Lokasi Path | Jenis Asset | Penggunaan & Halaman | Status |
 |---|---|---|---|---|---|
-| `dice_preview_original.jpg` | `assets/images/dice_preview_original.jpg` | Gambar JPG Asli (802.0 KB) | Background & referensi visual preview asli 1344×756 | Halaman Setting & Arena Gameplay | Terverifikasi & Terintegrasi |
-| `gameplay_preview_original.jpg` | `assets/images/gameplay_preview_original.jpg` | Gambar JPG Asli (817.2 KB) | Background & referensi visual preview asli 1344×756 | Halaman Setting & Arena Gameplay | Terverifikasi & Terintegrasi |
-| `setup_preview_original.jpg` | `assets/images/setup_preview_original.jpg` | Gambar JPG Asli (665.0 KB) | Background & referensi visual preview asli 1344×756 | Halaman Setting & Arena Gameplay | Terverifikasi & Terintegrasi |
-| `bus.png` | `assets/images/mascots/bus.png` | Gambar PNG (16.4 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `dino.png` | `assets/images/mascots/dino.png` | Gambar PNG (14.4 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `gajah.png` | `assets/images/mascots/gajah.png` | Gambar PNG (14.6 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `helikopter.png` | `assets/images/mascots/helikopter.png` | Gambar PNG (15.7 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `jerapah.png` | `assets/images/mascots/jerapah.png` | Gambar PNG (13.1 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kapal.png` | `assets/images/mascots/kapal.png` | Gambar PNG (14.8 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kapalselam.png` | `assets/images/mascots/kapalselam.png` | Gambar PNG (14.3 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kelinci.png` | `assets/images/mascots/kelinci.png` | Gambar PNG (12.9 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kereta.png` | `assets/images/mascots/kereta.png` | Gambar PNG (16.5 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kucing.png` | `assets/images/mascots/kucing.png` | Gambar PNG (13.9 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `kurakura.png` | `assets/images/mascots/kurakura.png` | Gambar PNG (15.1 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `mobil.png` | `assets/images/mascots/mobil.png` | Gambar PNG (15.6 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `panda.png` | `assets/images/mascots/panda.png` | Gambar PNG (14.8 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `pemadam.png` | `assets/images/mascots/pemadam.png` | Gambar PNG (16.7 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `penguin.png` | `assets/images/mascots/penguin.png` | Gambar PNG (13.6 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `pesawat.png` | `assets/images/mascots/pesawat.png` | Gambar PNG (14.8 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `roket.png` | `assets/images/mascots/roket.png` | Gambar PNG (14.2 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `rubah.png` | `assets/images/mascots/rubah.png` | Gambar PNG (14.4 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `serigala.png` | `assets/images/mascots/serigala.png` | Gambar PNG (16.6 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `singa.png` | `assets/images/mascots/singa.png` | Gambar PNG (15.2 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `skuter.png` | `assets/images/mascots/skuter.png` | Gambar PNG (14.5 KB) | Sprite maskot asli pemain (21 pilihan) | Setting, HUD Pemain, & Papan 3D | Terverifikasi & Terintegrasi |
-| `bgm_a_quiet_turn.mp3` | `assets/audio/bgm_a_quiet_turn.mp3` | Audio MP3 128kbps (2785.1 KB) | Musik latar asli 75 BPM looping (Violin, Flute, Guitar Nylon) | Gameplay (tombol mute/unmute 🎵) | Terverifikasi & Terintegrasi |
-| `bank_soal_500_irqikey.json` | `data/bank_soal_500_irqikey.json` | JSON Bank Soal (178.2 KB) | 500 soal acak otomatis (170 MTK, 165 PAI, 165 IPA) | Kartu Soal Kanan Bawah | Terverifikasi & Terintegrasi |
-
-## Verifikasi Efek Suara & Animasi 3D
-- **Sound Effects (Web Audio API)**: Klik tombol, lempar dadu, langkah maskot, naik tangga, turun ular, jawaban benar, jawaban salah, timer 10s/20s, dan fanfare kemenangan.
-- **Animasi 3D Latar**: 2 rangkaian kereta uap 3D isometrik (keluar terowongan kiri atas & melintas di bawah jembatan kiri bawah) + 11 mobil 3D di jalan layang, kolong jalan layang, jembatan, dan persimpangan kanan bawah dengan oklusi presisi dari background asli.
+| 1 | `gameplay_preview_original.jpg` | `assets/images/gameplay_preview_original.jpg` | Gambar Utama (1344×756 JPG) | Background diorama, logo IrQiKey, papan 3D 50 kotak, tangga & ular asli dari preview | Terintegrasi & Terverifikasi |
+| 2 | `setup_preview_original.jpg` | `assets/images/setup_preview_original.jpg` | Referensi Setting (1344×756 JPG) | Referensi & sumber crop 20 maskot asli halaman setting | Terverifikasi |
+| 3 | `dice_preview_original.jpg` | `assets/images/dice_preview_original.jpg` | Referensi Dadu (1344×756 JPG) | Referensi zona dadu 3D & papan 5 pemain | Terverifikasi |
+| 4 | `bgm_a_quiet_turn.mp3` | `assets/audio/bgm_a_quiet_turn.mp3` | Musik Latar (128kbps MP3, 178 dtk, 75 BPM) | Musik latar asli dari preview (`a_quiet_turn.mp4` — Violin, Flute, Gitar Nylon) looping otomatis | Terintegrasi & Terverifikasi |
+| 5 | `bank_soal_500_irqikey.json` | `data/bank_soal_500_irqikey.json` | Data JSON (500 Soal Unik) | Bank 500 soal acak Matematika, Agama Islam, IPA Kelas 2–5 SD | Terintegrasi & Terverifikasi |
+| 6 | `serigala.png` | `assets/images/mascots/serigala.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Serigala** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 7 | `singa.png` | `assets/images/mascots/singa.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Singa** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 8 | `panda.png` | `assets/images/mascots/panda.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Panda** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 9 | `kucing.png` | `assets/images/mascots/kucing.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kucing** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 10 | `kelinci.png` | `assets/images/mascots/kelinci.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kelinci** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 11 | `gajah.png` | `assets/images/mascots/gajah.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Gajah** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 12 | `dino.png` | `assets/images/mascots/dino.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Dino** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 13 | `penguin.png` | `assets/images/mascots/penguin.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Penguin** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 14 | `rubah.png` | `assets/images/mascots/rubah.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Rubah** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 15 | `jerapah.png` | `assets/images/mascots/jerapah.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Jerapah** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 16 | `kurakura.png` | `assets/images/mascots/kurakura.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kura-kura** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 17 | `mobil.png` | `assets/images/mascots/mobil.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Mobil Balap** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 18 | `roket.png` | `assets/images/mascots/roket.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Roket** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 19 | `pesawat.png` | `assets/images/mascots/pesawat.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Pesawat** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 20 | `kereta.png` | `assets/images/mascots/kereta.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kereta Api** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 21 | `kapal.png` | `assets/images/mascots/kapal.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kapal Laut** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 22 | `pemadam.png` | `assets/images/mascots/pemadam.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Pemadam** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 23 | `helikopter.png` | `assets/images/mascots/helikopter.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Helikopter** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 24 | `bus.png` | `assets/images/mascots/bus.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Bus Sekolah** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 25 | `skuter.png` | `assets/images/mascots/skuter.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Skuter** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
+| 26 | `kapalselam.png` | `assets/images/mascots/kapalselam.png` | Sprite Maskot Asli (96×96 PNG) | Maskot **Kapal Selam** (Halaman Setting, Bar Pemain, Pion Papan 3D) | Terintegrasi & Terverifikasi |
