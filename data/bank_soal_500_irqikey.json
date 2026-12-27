@@ -7009,5 +7009,658 @@
       "penjelasan": "Bumi berbentuk bulat seperti bola yang sedikit pepat di kutubnya.",
       "id": 500
     }
-  ]
+  ],
+  "soal_dewasa_sma": [
+    {
+      "id": 501,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Nilai dari sin 30° + cos 60° adalah...",
+      "opsi": [
+        "1",
+        "0,5",
+        "√2",
+        "√3"
+      ],
+      "jawaban": "1",
+      "penjelasan": "sin 30° = 0,5 dan cos 60° = 0,5, sehingga 0,5 + 0,5 = 1."
+    },
+    {
+      "id": 502,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Turunan pertama dari f(x) = 3x² + 4x - 7 adalah...",
+      "opsi": [
+        "6x + 4",
+        "3x + 4",
+        "6x - 7",
+        "6x² + 4"
+      ],
+      "jawaban": "6x + 4",
+      "penjelasan": "Dengan aturan pangkat, d/dx(3x²) = 6x dan d/dx(4x) = 4."
+    },
+    {
+      "id": 503,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Nilai dari ²log 32 adalah...",
+      "opsi": [
+        "5",
+        "4",
+        "6",
+        "16"
+      ],
+      "jawaban": "5",
+      "penjelasan": "Karena 2⁵ = 32, maka ²log 32 = 5."
+    },
+    {
+      "id": 504,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Akar-akar persamaan kuadrat x² - 5x + 6 = 0 adalah...",
+      "opsi": [
+        "2 dan 3",
+        "1 dan 6",
+        "-2 dan -3",
+        "2 dan -3"
+      ],
+      "jawaban": "2 dan 3",
+      "penjelasan": "(x - 2)(x - 3) = 0 menghasilkan x = 2 dan x = 3."
+    },
+    {
+      "id": 505,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Determinan matriks [[4, 2], [3, 5]] adalah...",
+      "opsi": [
+        "14",
+        "26",
+        "10",
+        "20"
+      ],
+      "jawaban": "14",
+      "penjelasan": "Determinan = (4×5) - (2×3) = 20 - 6 = 14."
+    },
+    {
+      "id": 506,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Suku ke-10 dari barisan aritmetika 3, 7, 11, 15, ... adalah...",
+      "opsi": [
+        "39",
+        "35",
+        "43",
+        "40"
+      ],
+      "jawaban": "39",
+      "penjelasan": "Un = a + (n-1)b = 3 + 9(4) = 39."
+    },
+    {
+      "id": 507,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Nilai dari lim (x→2) (x² - 4) / (x - 2) adalah...",
+      "opsi": [
+        "4",
+        "2",
+        "0",
+        "8"
+      ],
+      "jawaban": "4",
+      "penjelasan": "(x²-4)/(x-2) = x + 2; saat x → 2 nilainya 2 + 2 = 4."
+    },
+    {
+      "id": 508,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Integral tak tentu dari ∫ 6x² dx adalah...",
+      "opsi": [
+        "2x³ + C",
+        "3x³ + C",
+        "12x + C",
+        "6x³ + C"
+      ],
+      "jawaban": "2x³ + C",
+      "penjelasan": "∫ 6x² dx = (6/3)x³ + C = 2x³ + C."
+    },
+    {
+      "id": 509,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Banyaknya cara menyusun 4 buku berbeda secara berjajar adalah...",
+      "opsi": [
+        "24",
+        "16",
+        "12",
+        "64"
+      ],
+      "jawaban": "24",
+      "penjelasan": "Permutasi 4! = 4 × 3 × 2 × 1 = 24 cara."
+    },
+    {
+      "id": 510,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Peluang muncul mata dadu berjumlah 7 dari pelemparan 2 dadu adalah...",
+      "opsi": [
+        "1/6",
+        "1/12",
+        "1/9",
+        "5/36"
+      ],
+      "jawaban": "1/6",
+      "penjelasan": "Ada 6 pasangan berjumlah 7 dari 36 ruang sampel, jadi 6/36 = 1/6."
+    },
+    {
+      "id": 511,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Gradien garis dengan persamaan 2y = 6x - 10 adalah...",
+      "opsi": [
+        "3",
+        "6",
+        "-5",
+        "2"
+      ],
+      "jawaban": "3",
+      "penjelasan": "y = 3x - 5, sehingga gradien (m) = 3."
+    },
+    {
+      "id": 512,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Jumlah deret geometri tak hingga 8 + 4 + 2 + 1 + ... adalah...",
+      "opsi": [
+        "16",
+        "12",
+        "24",
+        "15"
+      ],
+      "jawaban": "16",
+      "penjelasan": "S∞ = a / (1 - r) = 8 / (1 - 0,5) = 16."
+    },
+    {
+      "id": 513,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Nilai dari tan 45° + cos 0° adalah...",
+      "opsi": [
+        "2",
+        "1",
+        "0",
+        "√2"
+      ],
+      "jawaban": "2",
+      "penjelasan": "tan 45° = 1 dan cos 0° = 1, sehingga 1 + 1 = 2."
+    },
+    {
+      "id": 514,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Jika f(x) = 2x + 1 dan g(x) = x², maka (f ∘ g)(3) adalah...",
+      "opsi": [
+        "19",
+        "49",
+        "13",
+        "21"
+      ],
+      "jawaban": "19",
+      "penjelasan": "g(3) = 9, lalu f(9) = 2(9) + 1 = 19."
+    },
+    {
+      "id": 515,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Invers dari fungsi f(x) = 3x - 6 adalah...",
+      "opsi": [
+        "(x + 6) / 3",
+        "(x - 6) / 3",
+        "3x + 6",
+        "(x + 3) / 6"
+      ],
+      "jawaban": "(x + 6) / 3",
+      "penjelasan": "y = 3x - 6 ⇒ x = (y + 6) / 3."
+    },
+    {
+      "id": 516,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Nilai dari kombinasi C(5, 2) adalah...",
+      "opsi": [
+        "10",
+        "20",
+        "15",
+        "25"
+      ],
+      "jawaban": "10",
+      "penjelasan": "C(5,2) = 5! / (2!×3!) = (5×4)/2 = 10."
+    },
+    {
+      "id": 517,
+      "kategori": "SMA • Matematika",
+      "pertanyaan": "Median dari data terurut 4, 6, 7, 9, 12, 15 adalah...",
+      "opsi": [
+        "8",
+        "7",
+        "9",
+        "8,5"
+      ],
+      "jawaban": "8",
+      "penjelasan": "Rata-rata dua nilai tengah (7 + 9) / 2 = 8."
+    },
+    {
+      "id": 518,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Hukum Newton II menyatakan bahwa gaya (F) sama dengan...",
+      "opsi": [
+        "m × a",
+        "m × v",
+        "m / a",
+        "v / t"
+      ],
+      "jawaban": "m × a",
+      "penjelasan": "Hukum Newton II dirumuskan F = m × a (massa kali percepatan)."
+    },
+    {
+      "id": 519,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Rumus kimia dari asam sulfat adalah...",
+      "opsi": [
+        "H₂SO₄",
+        "HCl",
+        "HNO₃",
+        "NaOH"
+      ],
+      "jawaban": "H₂SO₄",
+      "penjelasan": "Asam sulfat memiliki rumus molekul H₂SO₄."
+    },
+    {
+      "id": 520,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Organel sel yang berfungsi sebagai pusat respirasi dan penghasil ATP adalah...",
+      "opsi": [
+        "Mitokondria",
+        "Ribosom",
+        "Lisosom",
+        "Badan Golgi"
+      ],
+      "jawaban": "Mitokondria",
+      "penjelasan": "Mitokondria dijuluki powerhouse of the cell karena menghasilkan ATP."
+    },
+    {
+      "id": 521,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Satuan SI untuk hambatan listrik adalah...",
+      "opsi": [
+        "Ohm (Ω)",
+        "Volt (V)",
+        "Ampere (A)",
+        "Watt (W)"
+      ],
+      "jawaban": "Ohm (Ω)",
+      "penjelasan": "Hambatan listrik (R) diukur dalam satuan Ohm (Ω)."
+    },
+    {
+      "id": 522,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "pH larutan netral pada suhu 25°C bernilai...",
+      "opsi": [
+        "7",
+        "0",
+        "14",
+        "5"
+      ],
+      "jawaban": "7",
+      "penjelasan": "Larutan netral memiliki pH = 7; asam < 7 dan basa > 7."
+    },
+    {
+      "id": 523,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Proses pembelahan sel yang menghasilkan 4 sel anakan haploid (n) adalah...",
+      "opsi": [
+        "Meiosis",
+        "Mitosis",
+        "Amitosis",
+        "Fagositosis"
+      ],
+      "jawaban": "Meiosis",
+      "penjelasan": "Meiosis terjadi pada sel gamet dan menghasilkan 4 sel anakan haploid."
+    },
+    {
+      "id": 524,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Sebuah benda bermassa 2 kg bergerak dengan kecepatan 4 m/s. Energi kinetiknya adalah...",
+      "opsi": [
+        "16 Joule",
+        "8 Joule",
+        "32 Joule",
+        "4 Joule"
+      ],
+      "jawaban": "16 Joule",
+      "penjelasan": "Ek = ½ m v² = ½ × 2 × 4² = 16 Joule."
+    },
+    {
+      "id": 525,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Unsur kimia dengan lambang Au dalam tabel periodik adalah...",
+      "opsi": [
+        "Emas",
+        "Perak",
+        "Tembaga",
+        "Aluminium"
+      ],
+      "jawaban": "Emas",
+      "penjelasan": "Au berasal dari bahasa Latin 'Aurum' yang berarti Emas."
+    },
+    {
+      "id": 526,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Hormon yang mengatur kadar gula darah dengan menurunkan glukosa adalah...",
+      "opsi": [
+        "Insulin",
+        "Adrenalin",
+        "Tiroksin",
+        "Estrogen"
+      ],
+      "jawaban": "Insulin",
+      "penjelasan": "Insulin diproduksi pankreas untuk membantu sel menyerap glukosa."
+    },
+    {
+      "id": 527,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Kecepatan rambat cahaya di ruang hampa mendekati...",
+      "opsi": [
+        "3 × 10⁸ m/s",
+        "3 × 10⁶ m/s",
+        "3 × 10⁵ m/s",
+        "3 × 10¹⁰ m/s"
+      ],
+      "jawaban": "3 × 10⁸ m/s",
+      "penjelasan": "Cahaya merambat di vakum sekitar 300.000 km/s atau 3 × 10⁸ m/s."
+    },
+    {
+      "id": 528,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Ikatan kimia yang terbentuk akibat pemakaian pasangan elektron bersama disebut...",
+      "opsi": [
+        "Ikatan kovalen",
+        "Ikatan ion",
+        "Ikatan logam",
+        "Ikatan hidrogen"
+      ],
+      "jawaban": "Ikatan kovalen",
+      "penjelasan": "Ikatan kovalen terjadi antar atom nonlogam melalui pemakaian elektron bersama."
+    },
+    {
+      "id": 529,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Bagian otak yang berperan utama mengatur keseimbangan tubuh adalah...",
+      "opsi": [
+        "Otak kecil (Cerebellum)",
+        "Otak besar (Cerebrum)",
+        "Sumsum lanjutan",
+        "Hipotalamus"
+      ],
+      "jawaban": "Otak kecil (Cerebellum)",
+      "penjelasan": "Cerebellum mengkoordinasikan gerakan otot dan keseimbangan tubuh."
+    },
+    {
+      "id": 530,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Jika tegangan 12 V dihubungkan pada hambatan 4 Ω, kuat arus listriknya adalah...",
+      "opsi": [
+        "3 Ampere",
+        "48 Ampere",
+        "8 Ampere",
+        "0,33 Ampere"
+      ],
+      "jawaban": "3 Ampere",
+      "penjelasan": "Sesuai Hukum Ohm, I = V / R = 12 / 4 = 3 Ampere."
+    },
+    {
+      "id": 531,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Gas terbanyak penyusun atmosfer Bumi (sekitar 78%) adalah...",
+      "opsi": [
+        "Nitrogen",
+        "Oksigen",
+        "Karbon dioksida",
+        "Argon"
+      ],
+      "jawaban": "Nitrogen",
+      "penjelasan": "Atmosfer Bumi tersusun atas ~78% Nitrogen dan ~21% Oksigen."
+    },
+    {
+      "id": 532,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Basa nitrogen yang hanya terdapat pada RNA (menggantikan Timin pada DNA) adalah...",
+      "opsi": [
+        "Urasil",
+        "Adenin",
+        "Guanin",
+        "Sitosin"
+      ],
+      "jawaban": "Urasil",
+      "penjelasan": "RNA menggunakan Urasil (U), sedangkan DNA menggunakan Timin (T)."
+    },
+    {
+      "id": 533,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Perubahan wujud zat langsung dari padat menjadi gas disebut...",
+      "opsi": [
+        "Menyublim",
+        "Mengkristal",
+        "Mengembun",
+        "Mencair"
+      ],
+      "jawaban": "Menyublim",
+      "penjelasan": "Contoh menyublim adalah kapur barus atau es kering (dry ice)."
+    },
+    {
+      "id": 534,
+      "kategori": "SMA • Sains",
+      "pertanyaan": "Satuan frekuensi gelombang dalam Sistem Internasional adalah...",
+      "opsi": [
+        "Hertz (Hz)",
+        "Meter (m)",
+        "Sekon (s)",
+        "Newton (N)"
+      ],
+      "jawaban": "Hertz (Hz)",
+      "penjelasan": "Frekuensi menyatakan jumlah getaran per detik dalam satuan Hertz (Hz)."
+    },
+    {
+      "id": 535,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Dalam ekonomi, kenaikan harga barang dan jasa secara umum dan terus-menerus disebut...",
+      "opsi": [
+        "Inflasi",
+        "Deflasi",
+        "Resesi",
+        "Monopoli"
+      ],
+      "jawaban": "Inflasi",
+      "penjelasan": "Inflasi menurunkan daya beli mata uang karena harga naik secara umum."
+    },
+    {
+      "id": 536,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Konferensi Asia-Afrika (KAA) pertama tahun 1955 diselenggarakan di kota...",
+      "opsi": [
+        "Bandung",
+        "Jakarta",
+        "Yogyakarta",
+        "Surabaya"
+      ],
+      "jawaban": "Bandung",
+      "penjelasan": "KAA 1955 berlangsung di Gedung Merdeka, Bandung dan melahirkan Dasasila Bandung."
+    },
+    {
+      "id": 537,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Hukum bacaan tajwid saat Nun Sukun bertemu huruf Ba (ب) disebut...",
+      "opsi": [
+        "Iqlab",
+        "Idgham Bighunnah",
+        "Ikhfa Haqiqi",
+        "Izhar Halqi"
+      ],
+      "jawaban": "Iqlab",
+      "penjelasan": "Iqlab membalik bunyi Nun Sukun/Tanwin menjadi bunyi Mim samar saat bertemu Ba."
+    },
+    {
+      "id": 538,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Lembaga negara yang bertugas menguji undang-undang terhadap UUD 1945 adalah...",
+      "opsi": [
+        "Mahkamah Konstitusi",
+        "Mahkamah Agung",
+        "Komisi Yudisial",
+        "BPK"
+      ],
+      "jawaban": "Mahkamah Konstitusi",
+      "penjelasan": "Judicial review UU terhadap UUD 1945 adalah kewenangan Mahkamah Konstitusi (MK)."
+    },
+    {
+      "id": 539,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Kebijakan Bank Sentral mengatur jumlah uang beredar dan suku bunga disebut kebijakan...",
+      "opsi": [
+        "Moneter",
+        "Fiskal",
+        "Proteksi",
+        "Devaluasi"
+      ],
+      "jawaban": "Moneter",
+      "penjelasan": "Kebijakan moneter dijalankan Bank Sentral (BI), sedangkan fiskal oleh pemerintah/Kemenkeu."
+    },
+    {
+      "id": 540,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Perjanjian damai antara Rasulullah SAW dan kaum Quraisy pada 6 H disebut Perjanjian...",
+      "opsi": [
+        "Hudaibiyah",
+        "Aqabah",
+        "Madinah",
+        "Khaibar"
+      ],
+      "jawaban": "Hudaibiyah",
+      "penjelasan": "Perjanjian Hudaibiyah menjadi tonggak dakwah damai sebelum Fathu Makkah."
+    },
+    {
+      "id": 541,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Garis khayal yang memisahkan fauna tipe Asiatis dan Peralihan di Indonesia adalah Garis...",
+      "opsi": [
+        "Wallace",
+        "Weber",
+        "Khatulistiwa",
+        "Greenwich"
+      ],
+      "jawaban": "Wallace",
+      "penjelasan": "Garis Wallace memisahkan Kalimantan–Sulawesi dan Bali–Lombok."
+    },
+    {
+      "id": 542,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Dalam akuntansi, persamaan dasar akuntansi yang benar adalah...",
+      "opsi": [
+        "Aset = Liabilitas + Ekuitas",
+        "Aset = Pendapatan - Beban",
+        "Ekuitas = Aset + Liabilitas",
+        "Liabilitas = Aset + Ekuitas"
+      ],
+      "jawaban": "Aset = Liabilitas + Ekuitas",
+      "penjelasan": "Harta (Aset) selalu seimbang dengan Utang (Liabilitas) ditambah Modal (Ekuitas)."
+    },
+    {
+      "id": 543,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Nisab zakat emas yang wajib dikeluarkan zakatnya sebesar 2,5% setara dengan...",
+      "opsi": [
+        "85 gram emas",
+        "50 gram emas",
+        "100 gram emas",
+        "40 gram emas"
+      ],
+      "jawaban": "85 gram emas",
+      "penjelasan": "Zakat mal emas wajib jika mencapai nisab 85 gram dan haul 1 tahun."
+    },
+    {
+      "id": 544,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Organisasi pergerakan nasional pertama di Indonesia yang berdiri 20 Mei 1908 adalah...",
+      "opsi": [
+        "Budi Utomo",
+        "Sarekat Islam",
+        "Indische Partij",
+        "Perhimpunan Indonesia"
+      ],
+      "jawaban": "Budi Utomo",
+      "penjelasan": "Berdirinya Budi Utomo diperingati sebagai Hari Kebangkitan Nasional."
+    },
+    {
+      "id": 545,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Sumber hukum Islam ketiga setelah Al-Qur'an dan Hadis yang berupa kesepakatan ulama adalah...",
+      "opsi": [
+        "Ijma'",
+        "Qiyas",
+        "Istihsan",
+        "Maslahah Mursalah"
+      ],
+      "jawaban": "Ijma'",
+      "penjelasan": "Urutan sumber hukum Islam utama: Al-Qur'an, Hadis, Ijma', dan Qiyas."
+    },
+    {
+      "id": 546,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Pasar yang hanya memiliki satu penjual untuk suatu barang tanpa substitusi dekat disebut...",
+      "opsi": [
+        "Monopoli",
+        "Oligopoli",
+        "Monopsoni",
+        "Persaingan sempurna"
+      ],
+      "jawaban": "Monopoli",
+      "penjelasan": "Monopoli terjadi saat satu perusahaan menguasai seluruh pasokan pasar."
+    },
+    {
+      "id": 547,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Peristiwa penculikan Soekarno-Hatta oleh golongan muda sebelum proklamasi disebut peristiwa...",
+      "opsi": [
+        "Rengasdengklok",
+        "Bandung Lautan Api",
+        "Malari",
+        "Sumpah Pemuda"
+      ],
+      "jawaban": "Rengasdengklok",
+      "penjelasan": "Peristiwa Rengasdengklok terjadi pada 16 Agustus 1945 agar proklamasi segera dilakukan."
+    },
+    {
+      "id": 548,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Sifat wajib bagi Rasul yang berarti 'menyampaikan wahyu' adalah...",
+      "opsi": [
+        "Tabligh",
+        "Siddiq",
+        "Amanah",
+        "Fatanah"
+      ],
+      "jawaban": "Tabligh",
+      "penjelasan": "Empat sifat wajib rasul: Siddiq (jujur), Amanah (dapat dipercaya), Tabligh (menyampaikan), Fatanah (cerdas)."
+    },
+    {
+      "id": 549,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Indikator utama untuk mengukur total nilai barang dan jasa yang diproduksi di dalam suatu negara dalam setahun adalah...",
+      "opsi": [
+        "PDB (Produk Domestik Bruto)",
+        "IHK (Indeks Harga Konsumen)",
+        "Neraca Perdagangan",
+        "Kurs Valuta Asing"
+      ],
+      "jawaban": "PDB (Produk Domestik Bruto)",
+      "penjelasan": "PDB (GDP) mengukur total output ekonomi domestik suatu negara dalam periode tertentu."
+    },
+    {
+      "id": 550,
+      "kategori": "SMA • Umum & PAI",
+      "pertanyaan": "Pahlawan nasional sekaligus ilmuwan dan Presiden RI ke-3 yang merintis industri dirgantara adalah...",
+      "opsi": [
+        "B.J. Habibie",
+        "Abdurrahman Wahid",
+        "Mohammad Hatta",
+        "Sutan Sjahrir"
+      ],
+      "jawaban": "B.J. Habibie",
+      "penjelasan": "B.J. Habibie dikenal sebagai Bapak Teknologi Indonesia dan perancang pesawat N-250."
+    }
+  ],
+  "total_soal_dewasa_sma": 50
 }
