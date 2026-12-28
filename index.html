@@ -665,8 +665,43 @@
   }
   .btn-open-chat:active { transform: translateY(1px); }
 
+  /* Persistent 5-Line Small Chat Box (Bottom-Left above Chat Dock) */
+  .chat-log-box {
+    position: absolute; left: 1.4%; bottom: 8.8%; z-index: 27;
+    width: min(274px, 26.5vw);
+    background: rgba(255, 253, 246, 0.90);
+    border: 2px solid #E9D3AE;
+    border-radius: 14px;
+    padding: 6px 9px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; gap: 3px;
+    pointer-events: none;
+  }
+  .chat-log-box.hidden { display: none; }
+  .chat-log-line {
+    font-size: clamp(9.5px, 0.92vw, 11.5px);
+    line-height: 1.32;
+    color: #3A2A20;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: chatLineIn 0.2s ease-out;
+  }
+  .chat-log-name {
+    color: #B45309;
+    font-weight: 900;
+    margin-right: 4px;
+  }
+  .chat-log-msg { color: #2D221E; font-weight: 700; }
+  @keyframes chatLineIn {
+    0% { opacity: 0; transform: translateY(4px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
   .chat-popover {
-    position: absolute; left: 1.4%; bottom: 10.5%; z-index: 32;
+    position: absolute; left: 1.4%; bottom: 10.5%; z-index: 36;
     width: min(310px, 44vw); background: rgba(255, 253, 247, 0.97);
     border: 2.5px solid #E9D3AE; border-radius: 18px; padding: 10px 11px;
     box-shadow: 0 14px 32px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 8px;
@@ -810,6 +845,9 @@
     </div>
   </div>
 
+  <!-- Persistent 5-Line Small Chat Box (Gameplay Screen) -->
+  <div id="chatLogBox" class="chat-log-box hidden"></div>
+
   <!-- Quick Emote & Quick Chat Bar (Gameplay Screen) -->
   <div id="chatDock" class="chat-dock hidden">
     <button class="quick-emo-btn" type="button" data-quick-emo="🔥" title="Semangat!">🔥</button>
@@ -867,9 +905,14 @@ MASCOTS.forEach(m => {
   mascotImages[m.id] = im;
 });
 
-// 5 Ladders & 5 Snakes matching the exact board
-const LADDERS = { 4: 14, 9: 21, 18: 30, 28: 42, 35: 46 };
-const SNAKES  = { 16: 6, 25: 12, 34: 22, 43: 29, 48: 37 };
+// Exact Ladders & Snakes calibrated to the visual ladders & snakes on the board
+const LADDERS = { 4: 15, 5: 15, 12: 28, 22: 37, 34: 48 };
+const SNAKES  = { 27: 7, 39: 20, 45: 24 };
+const SNAKE_CURVE_MID = {
+  27: 14, // Ular hijau tengah-kanan: kepala 27 -> lekukan 14 -> ekor 7
+  39: 21, // Ular hijau kiri-bawah: kepala 39 -> lekukan 21 -> ekor 20
+  45: 36  // Ular kuning tengah-kiri: kepala 45 -> lekukan 36 -> ekor 24
+};
 
 // Every tile 2..50 has a question across Matematika, Agama Islam, IPA
 const TILE_CAT = {};
@@ -898,11 +941,35 @@ const AudioEngine = (() => {
     if (ctx.state === "suspended") ctx.resume();
   }
 
+  function isPlayAreaActive() {
+    return typeof state !== "undefined" && state.phase !== "setup" && !document.hidden;
+  }
+
   function startBGM() {
     initCtx();
-    if (isMuted) return;
+    if (isMuted || !isPlayAreaActive()) {
+      bgmEl.pause();
+      return;
+    }
     const p = bgmEl.play();
     if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+
+  function pauseBGM() {
+    try { bgmEl.pause(); } catch (e) {}
+    if (ctx && ctx.state === "running") {
+      try { ctx.suspend(); } catch (e) {}
+    }
+  }
+
+  function stopBGM(resetTime = true) {
+    try {
+      bgmEl.pause();
+      if (resetTime) bgmEl.currentTime = 0;
+    } catch (e) {}
+    if (ctx && ctx.state === "running") {
+      try { ctx.suspend(); } catch (e) {}
+    }
   }
 
   function toggleMute() {
@@ -910,9 +977,25 @@ const AudioEngine = (() => {
     isMuted = !isMuted;
     bgmEl.muted = isMuted;
     if (sfxGain) sfxGain.gain.setTargetAtTime(isMuted ? 0 : 0.25, ctx.currentTime, 0.05);
-    if (!isMuted) startBGM();
+    if (isMuted) {
+      pauseBGM();
+    } else if (isPlayAreaActive()) {
+      startBGM();
+    }
     return isMuted;
   }
+
+  // Matikan musik latar saat menutup aplikasi, berpindah tab, atau layar dikunci
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      pauseBGM();
+    } else if (isPlayAreaActive() && !isMuted) {
+      startBGM();
+    }
+  });
+  window.addEventListener("pagehide", () => stopBGM(true));
+  window.addEventListener("beforeunload", () => stopBGM(true));
+  document.addEventListener("freeze", () => stopBGM(false));
 
   function sfx(type) {
     initCtx();
@@ -956,7 +1039,7 @@ const AudioEngine = (() => {
       osc.start(now); osc.stop(now + 0.5);
     }
   }
-  return { startBGM, toggleMute, sfx };
+  return { startBGM, pauseBGM, stopBGM, toggleMute, sfx };
 })();
 
 // ============================================================
@@ -1215,7 +1298,9 @@ function applySyncedState(msg) {
       ...sp,
       mascot: getMascotById(sp.mascotId),
       visualTile: (state.phase === "moving") ? keepVis : (sp.ready ? sp.tile : 0),
-      hopY: old ? old.hopY : 0
+      hopY: old ? old.hopY : 0,
+      animXY: (state.phase === "moving" && old) ? old.animXY : null,
+      tiltAngle: (state.phase === "moving" && old) ? (old.tiltAngle || 0) : 0
     };
   });
 
@@ -1313,7 +1398,7 @@ function handleNetMessage(msg, conn) {
       if (p) animateSingleHop(p, msg.fromTile, msg.toTile);
     } else if (msg.type === "ANIM_SLIDE") {
       const p = state.players.find(x => x.id === msg.playerId);
-      if (p) animateSlideToTile(p, msg.destTile, () => {});
+      if (p) animateSlideToTile(p, msg.destTile, () => {}, msg.mode || "return", msg.fromTile);
     } else if (msg.type === "TOAST") {
       showToast(msg.text, 2400);
     } else if (msg.type === "CHAT_EMOTE") {
@@ -1438,9 +1523,9 @@ document.getElementById("btnJoinRoom").addEventListener("click", () => {
   state.isHost = (state.setupMode === "host");
   document.getElementById("roomLivePill").textContent = `🔒 ROOM: ${state.roomCode}`;
 
+  enterRoomLobby();
   AudioEngine.startBGM();
   AudioEngine.sfx("correct");
-  enterRoomLobby();
 });
 
 // ============================================================
@@ -1454,6 +1539,7 @@ function clearTimers() {
 
 function enterRoomLobby() {
   clearTimers();
+  clearChatLog();
   initShuffled500Bank();
   document.getElementById("setupModal").classList.add("hidden");
   document.getElementById("victoryModal").classList.add("hidden");
@@ -1661,8 +1747,10 @@ function renderActionZone() {
   const zone = document.getElementById("actionZone");
   const dock = document.getElementById("chatDock");
   const pop = document.getElementById("chatPopover");
+  const logBox = document.getElementById("chatLogBox");
   const inGame = (state.phase !== "setup" && state.phase !== "victory");
   if (dock) dock.classList.toggle("hidden", !inGame);
+  if (logBox) logBox.classList.toggle("hidden", !inGame || chatLogHistory.length === 0);
   if (!inGame && pop) pop.classList.add("hidden");
   if (!inGame) { zone.innerHTML = ""; return; }
 
@@ -1957,21 +2045,23 @@ function executeHostAnswer(picked) {
     setTimeout(() => {
       if (state.targetTile === 50) { triggerVictory(p); return; }
       if (LADDERS[p.tile]) {
-        const dest = LADDERS[p.tile];
+        const fromT = p.tile;
+        const dest = LADDERS[fromT];
         AudioEngine.sfx("ladder");
-        const msg = `🪜 Hebat ${p.name}! Naik tangga ke Kotak ${dest}!`;
-        showToast(msg, 2200);
+        const msg = `🪜 Hebat ${p.name}! Naik tangga dari Kotak ${fromT} ke Kotak ${dest}!`;
+        showToast(msg, 2400);
         Net.broadcastFromHost({ type: "TOAST", text: msg });
-        Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, destTile: dest });
-        animateSlideToTile(p, dest, () => nextTurn());
+        Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, fromTile: fromT, destTile: dest, mode: "ladder" });
+        animateSlideToTile(p, dest, () => nextTurn(), "ladder", fromT);
       } else if (SNAKES[p.tile]) {
-        const dest = SNAKES[p.tile];
+        const fromT = p.tile;
+        const dest = SNAKES[fromT];
         AudioEngine.sfx("snake");
-        const msg = `🐍 Ups ${p.name}! Kena ular, turun ke Kotak ${dest}!`;
-        showToast(msg, 2200);
+        const msg = `🐍 Ups ${p.name}! Kena ular di Kotak ${fromT}, turun ke Kotak ${dest}!`;
+        showToast(msg, 2400);
         Net.broadcastFromHost({ type: "TOAST", text: msg });
-        Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, destTile: dest });
-        animateSlideToTile(p, dest, () => nextTurn());
+        Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, fromTile: fromT, destTile: dest, mode: "snake" });
+        animateSlideToTile(p, dest, () => nextTurn(), "snake", fromT);
       } else {
         nextTurn();
       }
@@ -1982,31 +2072,90 @@ function executeHostAnswer(picked) {
     if (fb) fb.innerHTML = `<div class="quiz-feedback bad">${reason} Jawaban: <strong>${q.jawaban}</strong>. ${q.penjelasan}</div>`;
     hostSyncAll();
     setTimeout(() => {
+      const fromT = p.tile;
       const msg = `↩️ ${p.name} kembali ke Kotak ${state.prevTile}`;
       showToast(msg, 1800);
       Net.broadcastFromHost({ type: "TOAST", text: msg });
-      Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, destTile: state.prevTile });
-      animateSlideToTile(p, state.prevTile, () => nextTurn());
+      Net.broadcastFromHost({ type: "ANIM_SLIDE", playerId: p.id, fromTile: fromT, destTile: state.prevTile, mode: "return" });
+      animateSlideToTile(p, state.prevTile, () => nextTurn(), "return", fromT);
     }, 1850);
   }
 }
 
-function animateSlideToTile(player, destTile, onDone) {
+const boardParticles = [];
+function spawnBoardSparkle(x, y, color) {
+  boardParticles.push({
+    x, y,
+    vx: (Math.random() - 0.5) * 34,
+    vy: -14 - Math.random() * 26,
+    r: 2.4 + Math.random() * 2.6,
+    a: 0.95,
+    color
+  });
+}
+
+function animateSlideToTile(player, destTile, onDone, mode = "return", fromTileOverride = null) {
   state.phase = "moving";
   renderActionZone();
-  const startT = player.tile, startTime = performance.now(), dur = 700;
+  const startT = (fromTileOverride != null) ? fromTileOverride : player.tile;
+  const startTime = performance.now();
+  const dur = mode === "ladder" ? 960 : (mode === "snake" ? 1050 : 680);
+
+  const uvStart = tileToUV(startT);
+  const uvEnd = tileToUV(destTile);
+  const midTile = (mode === "snake" && SNAKE_CURVE_MID[startT]) ? SNAKE_CURVE_MID[startT] : null;
+  const uvMid = midTile ? tileToUV(midTile) : {
+    u: (uvStart.u + uvEnd.u) * 0.5,
+    v: (uvStart.v + uvEnd.v) * 0.5
+  };
+
   function step(now) {
     const t = Math.min(1, (now - startTime) / dur);
-    const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
-    player.visualTile = startT + (destTile - startT) * ease;
-    player.hopY = Math.sin(t * Math.PI) * 28;
-    if (t < 1) requestAnimationFrame(step);
-    else {
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    if (mode === "ladder") {
+      // Naik lurus mengikuti jalur tangga dengan gerakan langkah anak tangga
+      const u = uvStart.u + (uvEnd.u - uvStart.u) * ease;
+      const v = uvStart.v + (uvEnd.v - uvStart.v) * ease;
+      player.animXY = { u, v };
+      player.hopY = Math.abs(Math.sin(t * Math.PI * 6)) * 12;
+      player.tiltAngle = Math.sin(t * Math.PI * 6) * 0.14;
+      if (Math.random() < 0.45) {
+        const pt = boardCornerLerp(u, v);
+        spawnBoardSparkle(pt.x, pt.y - player.hopY, "#FDE047");
+      }
+    } else if (mode === "snake") {
+      // Meluncur turun mengikuti lengkungan tubuh ular
+      const mt = 1 - ease;
+      const baseU = mt * mt * uvStart.u + 2 * mt * ease * uvMid.u + ease * ease * uvEnd.u;
+      const baseV = mt * mt * uvStart.v + 2 * mt * ease * uvMid.v + ease * ease * uvEnd.v;
+      const slither = Math.sin(t * Math.PI * 5) * 0.016 * Math.sin(t * Math.PI);
+      player.animXY = { u: baseU + slither, v: baseV };
+      player.hopY = Math.sin(t * Math.PI) * 8;
+      player.tiltAngle = Math.sin(t * Math.PI * 5) * 0.24;
+      if (Math.random() < 0.4) {
+        const pt = boardCornerLerp(baseU + slither, baseV);
+        spawnBoardSparkle(pt.x, pt.y, "#86EFAC");
+      }
+    } else {
+      // Kembali ke kotak sebelumnya dengan lengkungan halus langsung
+      const u = uvStart.u + (uvEnd.u - uvStart.u) * ease;
+      const v = uvStart.v + (uvEnd.v - uvStart.v) * ease;
+      player.animXY = { u, v };
+      player.hopY = Math.sin(t * Math.PI) * 28;
+      player.tiltAngle = 0;
+    }
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      player.animXY = null;
+      player.tiltAngle = 0;
       player.tile = destTile;
       player.visualTile = destTile;
       player.hopY = 0;
       renderPlayersStrip();
-      hostSyncAll();
+      if (state.isHost) hostSyncAll();
       if (onDone) onDone();
     }
   }
@@ -2053,6 +2202,8 @@ function openSetupScreen() {
   Net.disconnect();
   state.phase = "setup";
   state.players = [];
+  AudioEngine.stopBGM(true);
+  clearChatLog();
   document.getElementById("victoryModal").classList.add("hidden");
   document.getElementById("setupModal").classList.remove("hidden");
   renderSetup();
@@ -2090,11 +2241,46 @@ document.getElementById("btnMusic").addEventListener("click", () => {
 
 
 // ============================================================
-// 7B. QUICK EMOTE & QUICK CHAT (REAL-TIME SYNC)
+// 7B. QUICK EMOTE & QUICK CHAT (REAL-TIME SYNC + 5-LINE LOG)
 // ============================================================
 const bubbleTimers = {};
+const chatLogHistory = [];
+
+function escapeHtmlChat(str) {
+  return String(str).replace(/[&<>"']/g, ch => (
+    ch === "&" ? "&amp;" : ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === '"' ? "&quot;" : "&#39;"
+  ));
+}
+
+function renderChatLog() {
+  const box = document.getElementById("chatLogBox");
+  if (!box) return;
+  const inGame = (state.phase !== "setup" && state.phase !== "victory");
+  if (!inGame || chatLogHistory.length === 0) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = chatLogHistory.map(item => (
+    `<div class="chat-log-line"><span class="chat-log-name">${escapeHtmlChat(item.name)}:</span><span class="chat-log-msg">${escapeHtmlChat(item.text)}</span></div>`
+  )).join("");
+}
+
+function clearChatLog() {
+  chatLogHistory.length = 0;
+  renderChatLog();
+}
+
 function displayChatEmote(playerId, senderName, text, isEmoji) {
   AudioEngine.sfx("pop");
+  // 0. Simpan di kolom chat kecil 5 baris (saat baris ke-6 masuk, pesan terlama otomatis hilang)
+  chatLogHistory.push({ name: senderName, text, isEmoji });
+  while (chatLogHistory.length > 5) {
+    chatLogHistory.shift();
+  }
+  renderChatLog();
+
   // 1. Speech bubble right beneath sender's avatar card in top-right HUD
   const card = document.querySelector(`.player-card[data-pid="${playerId}"]`);
   if (card) {
@@ -2107,12 +2293,12 @@ function displayChatEmote(playerId, senderName, text, isEmoji) {
     if (bubbleTimers[playerId]) clearTimeout(bubbleTimers[playerId]);
     bubbleTimers[playerId] = setTimeout(() => { if (b.parentNode) b.remove(); }, 3200);
   }
-  // 2. Floating animated reaction over the stage
+  // 2. Floating animated reaction over the stage (khusus emoji)
   const stage = document.getElementById("gameStage");
-  if (stage) {
+  if (stage && isEmoji) {
     const fl = document.createElement("div");
-    fl.className = "float-react" + (isEmoji ? " is-emo" : "");
-    fl.textContent = isEmoji ? text : `${senderName}: "${text}"`;
+    fl.className = "float-react is-emo";
+    fl.textContent = text;
     stage.appendChild(fl);
     setTimeout(() => { if (fl.parentNode) fl.remove(); }, 2250);
   }
@@ -2255,88 +2441,202 @@ function samplePolyline(pts, t) {
   return { x: 0, y: 0, ux: 1, uy: 0 };
 }
 
-function drawIsoPrism(gx, gy, ux, uy, a0, a1, b0, b1, z0, z1, colTop, colLit, colDark, strokeCol) {
+// ============================================================
+// 8B. PIXAR-STYLE 3D SHADING ENGINE FOR VEHICLES & ALL 21 MASCOTS
+// ============================================================
+function drawRoundedPoly(pts, radius) {
+  if (pts.length < 3) return;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const pPrev = pts[(i - 1 + pts.length) % pts.length];
+    const pCurr = pts[i];
+    const pNext = pts[(i + 1) % pts.length];
+    const v1x = pPrev[0] - pCurr[0], v1y = pPrev[1] - pCurr[1];
+    const v2x = pNext[0] - pCurr[0], v2y = pNext[1] - pCurr[1];
+    const d1 = Math.hypot(v1x, v1y) || 1, d2 = Math.hypot(v2x, v2y) || 1;
+    const r = Math.min(radius, d1 * 0.42, d2 * 0.42);
+    const aX = pCurr[0] + (v1x / d1) * r, aY = pCurr[1] + (v1y / d1) * r;
+    const bX = pCurr[0] + (v2x / d2) * r, bY = pCurr[1] + (v2y / d2) * r;
+    if (i === 0) ctx.moveTo(aX, aY); else ctx.lineTo(aX, aY);
+    ctx.quadraticCurveTo(pCurr[0], pCurr[1], bX, bY);
+  }
+  ctx.closePath();
+}
+
+function drawPixarSphere(x, y, rx, ry, cHi, cMid, cDark, spec = 0.55) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ry / (rx || 1));
+  const g = ctx.createRadialGradient(-rx * 0.32, -rx * 0.36, rx * 0.08, 0, 0, rx * 1.08);
+  g.addColorStop(0, cHi);
+  g.addColorStop(0.55, cMid);
+  g.addColorStop(1, cDark);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  // Subtle warm rim bounce on bottom-right
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = Math.max(0.7, rx * 0.06);
+  ctx.stroke();
+  if (spec > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${spec})`;
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.32, -rx * 0.36, rx * 0.26, rx * 0.14, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPixarPrism(gx, gy, ux, uy, a0, a1, b0, b1, z0, z1, colTopHi, colTopLo, colLit, colDark, cornerR, strokeCol) {
   const vx = -uy, vy = ux;
   const P = (a, b, z) => [gx + ux * a + vx * b, gy + uy * a + vy * b - z];
   const bFR = P(a1, b1, z0), bFL = P(a1, b0, z0), bBL = P(a0, b0, z0), bBR = P(a0, b1, z0);
   const tFR = P(a1, b1, z1), tFL = P(a1, b0, z1), tBL = P(a0, b0, z1), tBR = P(a0, b1, z1);
 
   const faces = [
-    { pts: [bFR, bFL, tFL, tFR], ny: uy,  col: uy > 0 ? colLit : colDark },
-    { pts: [bBL, bBR, tBR, tBL], ny: -uy, col: -uy > 0 ? colDark : colLit },
-    { pts: [bBR, bFR, tFR, tBR], ny: vy,  col: colLit },
-    { pts: [bFL, bBL, tBL, tFL], ny: -vy, col: colDark }
+    { pts: [bFR, bFL, tFL, tFR], ny: uy,  cTop: colLit,  cBot: colDark },
+    { pts: [bBL, bBR, tBR, tBL], ny: -uy, cTop: colDark, cBot: colDark },
+    { pts: [bBR, bFR, tFR, tBR], ny: vy,  cTop: colLit,  cBot: colDark },
+    { pts: [bFL, bBL, tBL, tFL], ny: -vy, cTop: colDark, cBot: colDark }
   ];
-  // Draw visible vertical faces (outward normal pointing toward camera: ny > -0.05)
   faces.filter(f => f.ny > -0.05).sort((a, b) => a.ny - b.ny).forEach(f => {
-    ctx.beginPath();
-    ctx.moveTo(f.pts[0][0], f.pts[0][1]);
-    for (let k = 1; k < 4; k++) ctx.lineTo(f.pts[k][0], f.pts[k][1]);
-    ctx.closePath();
-    ctx.fillStyle = f.col;
+    const minY = Math.min(f.pts[0][1], f.pts[1][1], f.pts[2][1], f.pts[3][1]);
+    const maxY = Math.max(f.pts[0][1], f.pts[1][1], f.pts[2][1], f.pts[3][1]);
+    const grad = ctx.createLinearGradient(0, minY, 0, maxY + 1);
+    grad.addColorStop(0, f.cTop);
+    grad.addColorStop(1, f.cBot);
+    drawRoundedPoly(f.pts, cornerR);
+    ctx.fillStyle = grad;
     ctx.fill();
-    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.7; ctx.stroke(); }
+    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.65; ctx.stroke(); }
   });
-  // Draw top face
-  ctx.beginPath();
-  ctx.moveTo(tFR[0], tFR[1]);
-  ctx.lineTo(tFL[0], tFL[1]);
-  ctx.lineTo(tBL[0], tBL[1]);
-  ctx.lineTo(tBR[0], tBR[1]);
-  ctx.closePath();
-  ctx.fillStyle = colTop;
+
+  // Glossy curved-feel top face with studio gradient
+  const topPts = [tFR, tFL, tBL, tBR];
+  const minX = Math.min(tFR[0], tFL[0], tBL[0], tBR[0]);
+  const maxX = Math.max(tFR[0], tFL[0], tBL[0], tBR[0]);
+  const minY = Math.min(tFR[1], tFL[1], tBL[1], tBR[1]);
+  const maxY = Math.max(tFR[1], tFL[1], tBL[1], tBR[1]);
+  const tg = ctx.createLinearGradient(minX, minY, maxX, maxY);
+  tg.addColorStop(0, colTopHi);
+  tg.addColorStop(1, colTopLo);
+  drawRoundedPoly(topPts, cornerR);
+  ctx.fillStyle = tg;
   ctx.fill();
-  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.75; ctx.stroke(); }
+  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.7; ctx.stroke(); }
 }
 
-function draw3DCar(gx, gy, ux, uy, sc, pal) {
+// Pixar-Style 3D Miniature Car (sculpted rounded body, glossy bubble cabin, glass sheen, glowing lights)
+function draw3DCar(gx, gy, ux, uy, sc, pal, variant = "sedan", nowSec = 0) {
   const vx = -uy, vy = ux;
-  const P = (a, b, z) => [gx + ux * a + vx * b, gy + uy * a + vy * b - z];
-  const L = 12 * sc, Wb = 5.4 * sc;
+  const bounce = Math.sin(nowSec * 14 + gx * 0.05) * 0.45 * sc;
+  const P = (a, b, z) => [gx + ux * a + vx * b, gy + uy * a + vy * b - (z + bounce)];
+  const Pg = (a, b) => [gx + ux * a + vx * b, gy + uy * a + vy * b];
 
-  // Soft isometric ground shadow
+  const isSuv = (variant === "suv");
+  const isBeetle = (variant === "beetle");
+  const L = (isSuv ? 13.4 : (isBeetle ? 11.4 : 12.6)) * sc;
+  const Wb = (isSuv ? 6.0 : 5.6) * sc;
+  const cr = (isBeetle ? 4.2 : 2.8) * sc;
+
   ctx.save();
+  // 1. Soft Pixar ambient occlusion shadow on road
+  const shCtr = Pg(0, 0);
+  const ang = Math.atan2(uy, ux);
+  ctx.save();
+  ctx.translate(shCtr[0], shCtr[1] + 1.1 * sc);
+  ctx.rotate(ang);
+  const sg = ctx.createRadialGradient(0, 0, L * 0.15, 0, 0, L * 1.25);
+  sg.addColorStop(0, "rgba(15, 23, 42, 0.44)");
+  sg.addColorStop(0.65, "rgba(15, 23, 42, 0.22)");
+  sg.addColorStop(1, "rgba(15, 23, 42, 0)");
+  ctx.fillStyle = sg;
   ctx.beginPath();
-  const s1 = P(L*1.08, Wb*1.15, 0), s2 = P(L*1.08, -Wb*1.15, 0), s3 = P(-L*1.08, -Wb*1.15, 0), s4 = P(-L*1.08, Wb*1.15, 0);
-  ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.lineTo(s3[0], s3[1]); ctx.lineTo(s4[0], s4[1]);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(15,23,42,0.32)";
+  ctx.ellipse(0, 0, L * 1.22, Wb * 1.38, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Wheels on visible lower side
+  // 2. Headlight soft cone glow on asphalt
+  if (uy > -0.75) {
+    const glowP = Pg(L * 1.55, 0);
+    const hg = ctx.createRadialGradient(glowP[0], glowP[1], 0.5, glowP[0], glowP[1], 7.5 * sc);
+    hg.addColorStop(0, "rgba(254, 240, 138, 0.36)");
+    hg.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(glowP[0], glowP[1], 7.5 * sc, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 3. Chunky 3D Pixar wheels on visible side with metallic rims
   const sideSign = vy >= 0 ? 1 : -1;
-  [-L * 0.55, L * 0.55].forEach(wa => {
-    const wp = P(wa, sideSign * (Wb * 0.96), 2.1 * sc);
-    ctx.fillStyle = "#1E293B";
-    ctx.beginPath(); ctx.arc(wp[0], wp[1], 2.5 * sc, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#CBD5E1";
-    ctx.beginPath(); ctx.arc(wp[0], wp[1], 1.1 * sc, 0, Math.PI * 2); ctx.fill();
+  [-L * 0.54, L * 0.54].forEach(wa => {
+    const wp = P(wa, sideSign * (Wb * 0.96), 2.3 * sc);
+    // Tire tread + rounded rubber
+    drawPixarSphere(wp[0], wp[1], 2.9 * sc, 2.7 * sc, "#475569", "#1E293B", "#0F172A", 0.25);
+    // Shiny alloy rim
+    drawPixarSphere(wp[0], wp[1], 1.45 * sc, 1.35 * sc, "#F8FAFC", "#CBD5E1", "#64748B", 0.7);
   });
 
-  // 3D Lower Body Chassis
-  drawIsoPrism(gx, gy, ux, uy, -L, L, -Wb, Wb, 1.8*sc, 6.8*sc, pal.top, pal.lit, pal.dark, "rgba(255,255,255,0.22)");
-  // 3D Upper Cabin (Glossy greenhouse)
-  drawIsoPrism(gx, gy, ux, uy, -L*0.62, L*0.42, -Wb*0.80, Wb*0.80, 6.8*sc, 11.4*sc, pal.roof, "#BAE6FD", "#7DD3FC", "rgba(255,255,255,0.35)");
+  // 4. Chrome lower bumper trim
+  drawPixarPrism(gx, gy - bounce, ux, uy, -L * 1.04, L * 1.04, -Wb * 0.92, Wb * 0.92, 1.5 * sc, 3.0 * sc, "#F1F5F9", "#CBD5E1", "#94A3B8", "#475569", 1.8 * sc, null);
 
-  // Headlights (warm glow at front) & Taillights (red at rear)
-  if (uy > -0.6) {
-    const hl1 = P(L*1.01, -Wb*0.52, 4.3*sc), hl2 = P(L*1.01, Wb*0.52, 4.3*sc);
-    ctx.fillStyle = "#FEF08A";
-    ctx.beginPath(); ctx.arc(hl1[0], hl1[1], 1.35*sc, 0, Math.PI*2); ctx.arc(hl2[0], hl2[1], 1.35*sc, 0, Math.PI*2); ctx.fill();
+  // 5. Sculpted Glossy Pixar Lower Body Chassis
+  const bodyH = (isSuv ? 7.6 : 6.9) * sc;
+  drawPixarPrism(gx, gy - bounce, ux, uy, -L, L, -Wb, Wb, 2.1 * sc, bodyH, pal.hi || pal.top, pal.top, pal.lit, pal.dark, cr, "rgba(255,255,255,0.28)");
+
+  // 6. Sculpted Pixar Bubble Cabin / Greenhouse
+  const cabBack = isSuv ? -L * 0.80 : (isBeetle ? -L * 0.58 : -L * 0.64);
+  const cabFront = isSuv ? L * 0.42 : (isBeetle ? L * 0.38 : L * 0.36);
+  const cabH = (isSuv ? 12.6 : (isBeetle ? 12.2 : 11.6)) * sc;
+  drawPixarPrism(
+    gx, gy - bounce, ux, uy,
+    cabBack, cabFront, -Wb * 0.80, Wb * 0.80,
+    bodyH - 0.5 * sc, cabH,
+    pal.roof, pal.top, "#7DD3FC", "#0369A1",
+    (isBeetle ? 4.4 : 3.2) * sc,
+    "rgba(255,255,255,0.45)"
+  );
+
+  // 7. Glossy Pixar Roof Cap with bright studio specular streak
+  const rCtr = P((cabBack + cabFront) * 0.5, 0, cabH + 0.2 * sc);
+  ctx.save();
+  ctx.translate(rCtr[0], rCtr[1]);
+  ctx.rotate(ang);
+  const rg = ctx.createLinearGradient(0, -Wb * 0.6, 0, Wb * 0.6);
+  rg.addColorStop(0, "rgba(255,255,255,0.65)");
+  rg.addColorStop(0.5, pal.roof);
+  rg.addColorStop(1, pal.lit);
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, (cabFront - cabBack) * 0.44, Wb * 0.64, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Specular glint stripe across roof
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.beginPath();
+  ctx.ellipse(-1.2 * sc, -Wb * 0.18, (cabFront - cabBack) * 0.26, Wb * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 8. Cute Pixar Round Headlights & Taillights with specular dot
+  if (uy > -0.65) {
+    [-Wb * 0.54, Wb * 0.54].forEach(hb => {
+      const hl = P(L * 0.99, hb, 4.4 * sc);
+      drawPixarSphere(hl[0], hl[1], 1.65 * sc, 1.55 * sc, "#FFFFFF", "#FEF08A", "#EAB308", 0.8);
+    });
   }
-  if (uy < 0.6) {
-    const tl1 = P(-L*1.01, -Wb*0.52, 4.3*sc), tl2 = P(-L*1.01, Wb*0.52, 4.3*sc);
-    ctx.fillStyle = "#FF3B30";
-    ctx.beginPath(); ctx.arc(tl1[0], tl1[1], 1.25*sc, 0, Math.PI*2); ctx.arc(tl2[0], tl2[1], 1.25*sc, 0, Math.PI*2); ctx.fill();
+  if (uy < 0.65) {
+    [-Wb * 0.54, Wb * 0.54].forEach(tb => {
+      const tl = P(-L * 0.99, tb, 4.4 * sc);
+      drawPixarSphere(tl[0], tl[1], 1.5 * sc, 1.35 * sc, "#FCA5A5", "#EF4444", "#991B1B", 0.6);
+    });
   }
+  ctx.restore();
 }
 
-function draw3DTrain(pts, progress, sc, locoPal, carPals, puffsArr) {
+// Pixar-Style 3D Steam Train (rounded cylindrical boiler, brass bands, animated connecting rods, domed coaches, fluffy 3D steam)
+function draw3DTrain(pts, progress, sc, locoPal, carPals, puffsArr, nowSec = 0) {
   const stepT = 0.095;
-  // Draw from backmost carriage to front locomotive so front naturally overlaps rear when moving down-right
   const indices = [3, 2, 1, 0];
-  // Check travel direction (if moving up-right, draw front-to-back? No, lower y is further back, so sort by y!)
   const items = [];
   for (let c of indices) {
     const ct = progress - c * stepT;
@@ -2346,63 +2646,148 @@ function draw3DTrain(pts, progress, sc, locoPal, carPals, puffsArr) {
   }
   items.sort((a, b) => a.pose.y - b.pose.y);
 
+  // Draw metallic couplers between adjacent carriages first
+  for (let i = 0; i < items.length - 1; i++) {
+    const a = items[i].pose, b = items[i + 1].pose;
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 48 * sc) {
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2.6 * sc;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y - 3.5 * sc); ctx.lineTo(b.x, b.y - 3.5 * sc); ctx.stroke();
+    }
+  }
+
   items.forEach(({ c, pose }) => {
     const { x: gx, y: gy, ux, uy } = pose;
     const vx = -uy, vy = ux;
-    const P = (a, b, z) => [gx + ux * a + vx * b, gy + uy * a + vy * b - z];
-    const L = (c === 0 ? 17.5 : 15.5) * sc;
-    const Wb = 6.8 * sc;
+    const chug = Math.sin(nowSec * 12 + c * 1.4) * 0.55 * sc;
+    const P = (a, b, z) => [gx + ux * a + vx * b, gy + uy * a + vy * b - (z + chug)];
+    const L = (c === 0 ? 18.2 : 15.8) * sc;
+    const Wb = 7.1 * sc;
+    const ang = Math.atan2(uy, ux);
 
-    // Ground shadow
-    const s1 = P(L*1.05, Wb*1.2, 0), s2 = P(L*1.05, -Wb*1.2, 0), s3 = P(-L*1.05, -Wb*1.2, 0), s4 = P(-L*1.05, Wb*1.2, 0);
-    ctx.fillStyle = "rgba(15,23,42,0.34)";
-    ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.lineTo(s3[0], s3[1]); ctx.lineTo(s4[0], s4[1]); ctx.closePath(); ctx.fill();
+    // 1. Soft Pixar shadow along railway sleepers
+    ctx.save();
+    ctx.translate(gx, gy + 1.2 * sc);
+    ctx.rotate(ang);
+    const sg = ctx.createRadialGradient(0, 0, L * 0.2, 0, 0, L * 1.25);
+    sg.addColorStop(0, "rgba(15, 23, 42, 0.44)");
+    sg.addColorStop(0.7, "rgba(15, 23, 42, 0.18)");
+    sg.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, L * 1.22, Wb * 1.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    // Wheels
+    // 2. Chunky 3D Pixar wheels with brass hub + animated connecting rod on locomotive
     const sideSign = vy >= 0 ? 1 : -1;
-    [-L*0.62, 0, L*0.62].forEach(wa => {
-      if (c > 0 && wa === 0) return;
-      const wp = P(wa, sideSign * (Wb * 0.98), 2.5 * sc);
-      ctx.fillStyle = "#1E293B";
-      ctx.beginPath(); ctx.arc(wp[0], wp[1], 3.0 * sc, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#FACC15";
-      ctx.beginPath(); ctx.arc(wp[0], wp[1], 1.2 * sc, 0, Math.PI * 2); ctx.fill();
+    const wheelOffsets = (c === 0) ? [-L * 0.62, -L * 0.05, L * 0.56] : [-L * 0.58, L * 0.58];
+    const wheelPts = [];
+    wheelOffsets.forEach(wa => {
+      const wp = P(wa, sideSign * (Wb * 0.98), 2.8 * sc);
+      wheelPts.push(wp);
+      drawPixarSphere(wp[0], wp[1], 3.3 * sc, 3.1 * sc, "#EF4444", "#B91C1C", "#450A0A", 0.3);
+      drawPixarSphere(wp[0], wp[1], 1.65 * sc, 1.55 * sc, "#FEF08A", "#F59E0B", "#92400E", 0.7);
     });
+    if (c === 0 && wheelPts.length === 3) {
+      const crankX = Math.cos(nowSec * 9) * 1.1 * sc;
+      const crankY = Math.sin(nowSec * 9) * 1.1 * sc;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 1.9 * sc;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(wheelPts[0][0] + crankX, wheelPts[0][1] + crankY);
+      ctx.lineTo(wheelPts[2][0] + crankX, wheelPts[2][1] + crankY);
+      ctx.stroke();
+    }
 
     if (c === 0) {
-      // 3D Steam Locomotive: red base chassis, dark glossy boiler, tall colorful cab, brass chimney
-      drawIsoPrism(gx, gy, ux, uy, -L, L, -Wb, Wb, 2.2*sc, 6.2*sc, "#EF4444", "#DC2626", "#991B1B", "rgba(255,255,255,0.2)");
-      // Boiler (front half)
-      drawIsoPrism(gx, gy, ux, uy, -L*0.15, L*0.88, -Wb*0.82, Wb*0.82, 6.2*sc, 14.5*sc, locoPal.boilerTop, locoPal.boilerLit, locoPal.boilerDark, "rgba(255,255,255,0.18)");
-      // Engineer Cab (rear half, taller!)
-      drawIsoPrism(gx, gy, ux, uy, -L*0.95, -L*0.08, -Wb*0.95, Wb*0.95, 6.2*sc, 19.5*sc, "#FACC15", locoPal.cabLit, locoPal.cabDark, "rgba(255,255,255,0.28)");
-      // Cab roof cap
-      drawIsoPrism(gx, gy, ux, uy, -L*1.02, -L*0.02, -Wb*1.04, Wb*1.04, 19.5*sc, 21.4*sc, "#FEF08A", "#F59E0B", "#B45309", null);
-      // Smokestack
-      drawIsoPrism(gx, gy, ux, uy, L*0.38, L*0.68, -Wb*0.28, Wb*0.28, 14.5*sc, 21.5*sc, "#FACC15", "#334155", "#0F172A", null);
-      // Glowing headlight
-      const hl = P(L*0.92, 0, 10.5*sc);
-      ctx.fillStyle = "#FEF9C3";
-      ctx.beginPath(); ctx.arc(hl[0], hl[1], 2.2*sc, 0, Math.PI*2); ctx.fill();
-      // Emit cotton steam puff from chimney top
-      if (Math.random() < 0.28) {
-        const ch = P(L*0.53, 0, 22.5*sc);
-        puffsArr.push({ x: ch[0], y: ch[1], r: 3.2 * sc, a: 0.85, vx: (Math.random()-0.5)*6 });
+      // === PIXAR 3D STEAM LOCOMOTIVE ===
+      // Front angled cowcatcher (red-gold bumper)
+      const cc1 = P(L * 0.95, -Wb * 0.78, 2.2 * sc);
+      const cc2 = P(L * 0.95, Wb * 0.78, 2.2 * sc);
+      const cc3 = P(L * 1.30, 0, 1.5 * sc);
+      const cc4 = P(L * 0.96, 0, 5.4 * sc);
+      ctx.fillStyle = "#DC2626";
+      ctx.beginPath(); ctx.moveTo(cc1[0], cc1[1]); ctx.lineTo(cc3[0], cc3[1]); ctx.lineTo(cc2[0], cc2[1]); ctx.lineTo(cc4[0], cc4[1]); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 0.9 * sc; ctx.stroke();
+
+      // Glossy red chassis deck
+      drawPixarPrism(gx, gy - chug, ux, uy, -L, L, -Wb, Wb, 2.3 * sc, 6.2 * sc, "#F87171", "#EF4444", "#DC2626", "#7F1D1D", 2.2 * sc, "rgba(255,255,255,0.22)");
+
+      // Rounded Cylindrical 3D Boiler (stacked smooth spheres/capsule along boiler axis!)
+      const boilerSteps = 7;
+      for (let s = 0; s <= boilerSteps; s++) {
+        const a = -L * 0.14 + (L * 1.02) * (s / boilerSteps);
+        const bp = P(a, 0, 10.6 * sc);
+        const isGoldBand = (s === 2 || s === 5);
+        if (isGoldBand) {
+          drawPixarSphere(bp[0], bp[1], 5.6 * sc, 5.2 * sc, "#FEF9C3", "#F59E0B", "#92400E", 0.65);
+        } else {
+          drawPixarSphere(bp[0], bp[1], 5.3 * sc, 4.9 * sc, locoPal.boilerTop, locoPal.boilerLit, locoPal.boilerDark, 0.42);
+        }
+      }
+
+      // Rounded Brass Steam Dome on top of boiler
+      const domeP = P(L * 0.12, 0, 15.6 * sc);
+      drawPixarSphere(domeP[0], domeP[1], 3.1 * sc, 2.8 * sc, "#FEF9C3", "#FACC15", "#B45309", 0.8);
+
+      // Flared Pixar Smokestack with gleaming brass rim
+      const stBase = P(L * 0.56, 0, 15.2 * sc);
+      const stTop  = P(L * 0.58, 0, 21.8 * sc);
+      ctx.strokeStyle = "#1E293B";
+      ctx.lineWidth = 4.2 * sc;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(stBase[0], stBase[1]); ctx.lineTo(stTop[0], stTop[1]); ctx.stroke();
+      drawPixarSphere(stTop[0], stTop[1], 3.3 * sc, 2.1 * sc, "#FEF08A", "#F59E0B", "#78350F", 0.85);
+      ctx.fillStyle = "#0F172A";
+      ctx.beginPath(); ctx.ellipse(stTop[0], stTop[1] - 0.3 * sc, 1.8 * sc, 1.0 * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Cozy Pixar Engineer Cab with rounded gold roof & warm glowing window
+      drawPixarPrism(gx, gy - chug, ux, uy, -L * 0.96, -L * 0.08, -Wb * 0.95, Wb * 0.95, 6.2 * sc, 19.2 * sc, "#FDE047", "#F59E0B", locoPal.cabLit, locoPal.cabDark, 2.8 * sc, "rgba(255,255,255,0.28)");
+      // Warm arched cab window on visible side
+      const cw = P(-L * 0.52, sideSign * (Wb * 0.98), 13.6 * sc);
+      drawPixarSphere(cw[0], cw[1], 3.1 * sc, 2.9 * sc, "#FFFFFF", "#FEF08A", "#F59E0B", 0.7);
+      // Curved overhanging cab roof
+      drawPixarPrism(gx, gy - chug, ux, uy, -L * 1.06, L * 0.02, -Wb * 1.08, Wb * 1.08, 19.0 * sc, 21.8 * sc, "#FFFBEB", "#FDE047", "#F59E0B", "#B45309", 3.4 * sc, "rgba(255,255,255,0.4)");
+
+      // Glowing vintage headlamp at front of boiler with soft halo
+      const hl = P(L * 0.96, 0, 11.2 * sc);
+      const hlg = ctx.createRadialGradient(hl[0], hl[1], 0.5, hl[0], hl[1], 7.0 * sc);
+      hlg.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+      hlg.addColorStop(0.45, "rgba(253, 224, 71, 0.4)");
+      hlg.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = hlg;
+      ctx.beginPath(); ctx.arc(hl[0], hl[1], 7.0 * sc, 0, Math.PI * 2); ctx.fill();
+      drawPixarSphere(hl[0], hl[1], 2.5 * sc, 2.4 * sc, "#FFFFFF", "#FEF9C3", "#F59E0B", 0.9);
+
+      // Emit fluffy volumetric Pixar cotton steam puff
+      if (Math.random() < 0.30) {
+        const ch = P(L * 0.58, 0, 23.2 * sc);
+        puffsArr.push({
+          x: ch[0], y: ch[1],
+          r: 3.6 * sc, a: 0.92,
+          vx: (Math.random() - 0.5) * 9,
+          lobes: [
+            { dx: -0.45, dy: 0.15, s: 0.72 },
+            { dx: 0.45, dy: 0.10, s: 0.68 },
+            { dx: 0, dy: -0.35, s: 0.78 }
+          ]
+        });
       }
     } else {
-      // 3D Colorful Passenger Carriage
+      // === PIXAR 3D PASSENGER CARRIAGE ===
       const cp = carPals[(c - 1) % carPals.length];
-      drawIsoPrism(gx, gy, ux, uy, -L, L, -Wb, Wb, 2.5*sc, 15.0*sc, cp.top, cp.lit, cp.dark, "rgba(255,255,255,0.25)");
-      // Glossy cream roof bevel
-      drawIsoPrism(gx, gy, ux, uy, -L*0.98, L*0.98, -Wb*0.90, Wb*0.90, 15.0*sc, 17.6*sc, "#FFFBEB", "#FDE68A", "#D97706", null);
-      // Glowing passenger windows on visible side
-      [-L*0.52, 0, L*0.52].forEach(wa => {
-        const w1 = P(wa - 2.6*sc, sideSign * (Wb * 1.01), 7.5*sc);
-        const w2 = P(wa + 2.6*sc, sideSign * (Wb * 1.01), 7.5*sc);
-        const w3 = P(wa + 2.6*sc, sideSign * (Wb * 1.01), 12.2*sc);
-        const w4 = P(wa - 2.6*sc, sideSign * (Wb * 1.01), 12.2*sc);
-        ctx.fillStyle = "#FEF08A";
-        ctx.beginPath(); ctx.moveTo(w1[0], w1[1]); ctx.lineTo(w2[0], w2[1]); ctx.lineTo(w3[0], w3[1]); ctx.lineTo(w4[0], w4[1]); ctx.closePath(); ctx.fill();
+      // Lower chassis trim
+      drawPixarPrism(gx, gy - chug, ux, uy, -L, L, -Wb, Wb, 2.4 * sc, 5.2 * sc, "#475569", "#334155", "#1E293B", "#0F172A", 2.0 * sc, null);
+      // Rounded glossy carriage body
+      drawPixarPrism(gx, gy - chug, ux, uy, -L, L, -Wb, Wb, 4.6 * sc, 15.2 * sc, cp.top, cp.lit, cp.lit, cp.dark, 3.0 * sc, "rgba(255,255,255,0.28)");
+      // Domed cream-and-gold Pixar roof
+      drawPixarPrism(gx, gy - chug, ux, uy, -L * 1.03, L * 1.03, -Wb * 0.96, Wb * 0.96, 15.0 * sc, 18.2 * sc, "#FFFFFF", "#FFFBEB", "#FDE68A", "#D97706", 3.8 * sc, "rgba(255,255,255,0.45)");
+      // Warm glowing rounded passenger windows with glass sparkle
+      [-L * 0.54, 0, L * 0.54].forEach(wa => {
+        const wc = P(wa, sideSign * (Wb * 1.01), 10.4 * sc);
+        drawPixarSphere(wc[0], wc[1], 2.7 * sc, 2.5 * sc, "#FFFFFF", "#FEF08A", "#F59E0B", 0.75);
       });
     }
   });
@@ -2445,97 +2830,447 @@ const MASK_BRIDGE = [[116, 606], [178, 578], [272, 632], [242, 668], [116, 632]]
 const MASK_OVERPASS_DECK = [[820, 120], [975, 225], [945, 255], [795, 152]];
 
 const CAR_PALETTES = {
-  red:    { top: "#FF6B6B", lit: "#EF4444", dark: "#B91C1C", roof: "#FCA5A5" },
-  blue:   { top: "#60A5FA", lit: "#3B82F6", dark: "#1D4ED8", roof: "#93C5FD" },
-  yellow: { top: "#FDE047", lit: "#EAB308", dark: "#A16207", roof: "#FEF08A" },
-  green:  { top: "#4ADE80", lit: "#22C55E", dark: "#15803D", roof: "#86EFAC" },
-  orange: { top: "#FB923C", lit: "#F97316", dark: "#C2410C", roof: "#FDBA74" },
-  purple: { top: "#C084FC", lit: "#A855F7", dark: "#7E22CE", roof: "#D8B4FE" }
+  red:    { hi: "#FCA5A5", top: "#FF6B6B", lit: "#EF4444", dark: "#991B1B", roof: "#FECACA" },
+  blue:   { hi: "#93C5FD", top: "#60A5FA", lit: "#3B82F6", dark: "#1E40AF", roof: "#DBEAFE" },
+  yellow: { hi: "#FEF9C3", top: "#FDE047", lit: "#EAB308", dark: "#854D0E", roof: "#FEF08A" },
+  green:  { hi: "#86EFAC", top: "#4ADE80", lit: "#22C55E", dark: "#166534", roof: "#DCFCE7" },
+  orange: { hi: "#FED7AA", top: "#FB923C", lit: "#F97316", dark: "#9A3412", roof: "#FFEDD5" },
+  purple: { hi: "#E9D5FF", top: "#C084FC", lit: "#A855F7", dark: "#6B21A8", roof: "#F3E8FF" }
 };
 
 let trainTopT = 0.72;
 let trainBotT = 0.25;
 const steamPuffs = [];
 const cars = [
-  { path: "underRoad",    t: 0.22, speed: 0.055, pal: CAR_PALETTES.red,    under: true },
-  { path: "overpassDown", t: 0.14, speed: 0.044, pal: CAR_PALETTES.red },
-  { path: "overpassDown", t: 0.56, speed: 0.044, pal: CAR_PALETTES.yellow },
-  { path: "overpassUp",   t: 0.28, speed: 0.046, pal: CAR_PALETTES.blue },
-  { path: "overpassUp",   t: 0.74, speed: 0.046, pal: CAR_PALETTES.green },
-  { path: "bridgeUp",     t: 0.20, speed: 0.075, pal: CAR_PALETTES.red },
-  { path: "bridgeDown",   t: 0.60, speed: 0.070, pal: CAR_PALETTES.orange },
-  { path: "brAUp",        t: 0.35, speed: 0.062, pal: CAR_PALETTES.blue },
-  { path: "brADown",      t: 0.72, speed: 0.058, pal: CAR_PALETTES.yellow },
-  { path: "brBDown",      t: 0.18, speed: 0.064, pal: CAR_PALETTES.green },
-  { path: "brBUp",        t: 0.66, speed: 0.060, pal: CAR_PALETTES.purple }
+  { path: "underRoad",    t: 0.22, speed: 0.055, pal: CAR_PALETTES.red,    variant: "sedan",  under: true },
+  { path: "overpassDown", t: 0.14, speed: 0.044, pal: CAR_PALETTES.red,    variant: "beetle" },
+  { path: "overpassDown", t: 0.56, speed: 0.044, pal: CAR_PALETTES.yellow, variant: "suv" },
+  { path: "overpassUp",   t: 0.28, speed: 0.046, pal: CAR_PALETTES.blue,   variant: "sedan" },
+  { path: "overpassUp",   t: 0.74, speed: 0.046, pal: CAR_PALETTES.green,  variant: "beetle" },
+  { path: "bridgeUp",     t: 0.20, speed: 0.075, pal: CAR_PALETTES.red,    variant: "sedan" },
+  { path: "bridgeDown",   t: 0.60, speed: 0.070, pal: CAR_PALETTES.orange, variant: "suv" },
+  { path: "brAUp",        t: 0.35, speed: 0.062, pal: CAR_PALETTES.blue,   variant: "beetle" },
+  { path: "brADown",      t: 0.72, speed: 0.058, pal: CAR_PALETTES.yellow, variant: "sedan" },
+  { path: "brBDown",      t: 0.18, speed: 0.064, pal: CAR_PALETTES.green,  variant: "suv" },
+  { path: "brBUp",        t: 0.66, speed: 0.060, pal: CAR_PALETTES.purple, variant: "beetle" }
 ];
 
-function drawMovingVehicles(dt) {
+function drawMovingVehicles(dt, nowSec) {
   const sc = Math.max(0.55, W / 1344);
 
   // 1. Under-overpass road car + Overpass occlusion deck
   cars.filter(c => c.under).forEach(car => {
     car.t = (car.t + dt * car.speed) % 1;
     const pose = samplePolyline(ROAD_PATHS[car.path], car.t);
-    draw3DCar(pose.x, pose.y, pose.ux, pose.uy, sc * 0.92, car.pal);
+    draw3DCar(pose.x, pose.y, pose.ux, pose.uy, sc * 0.94, car.pal, car.variant, nowSec);
   });
   stampBgMask(MASK_OVERPASS_DECK);
 
-  // 2. Top-left 3D Steam Train (emerges from stone tunnel, passes behind logo, exits top)
+  // 2. Top-left Pixar 3D Steam Train (emerges from stone tunnel, passes behind logo, exits top)
   trainTopT = (trainTopT + dt * 0.075) % 1.48;
   draw3DTrain(
-    RAIL_TOP, trainTopT, sc * 0.96,
-    { boilerTop: "#475569", boilerLit: "#1E293B", boilerDark: "#0F172A", cabLit: "#EF4444", cabDark: "#B91C1C" },
+    RAIL_TOP, trainTopT, sc * 0.98,
+    { boilerTop: "#64748B", boilerLit: "#334155", boilerDark: "#0F172A", cabLit: "#EF4444", cabDark: "#991B1B" },
     [
-      { top: "#60A5FA", lit: "#2563EB", dark: "#1E40AF" },
-      { top: "#FDE047", lit: "#EAB308", dark: "#A16207" },
-      { top: "#4ADE80", lit: "#16A34A", dark: "#166534" }
+      { top: "#93C5FD", lit: "#3B82F6", dark: "#1E3A8A" },
+      { top: "#FEF08A", lit: "#F59E0B", dark: "#92400E" },
+      { top: "#86EFAC", lit: "#22C55E", dark: "#14532D" }
     ],
-    steamPuffs
+    steamPuffs, nowSec
   );
   stampBgMask(MASK_TUNNEL);
   stampBgMask(MASK_LOGO);
 
-  // 3. Bottom-left 3D Steam Train (passes physically UNDER the grey road bridge!)
+  // 3. Bottom-left Pixar 3D Steam Train (passes physically UNDER the grey road bridge!)
   trainBotT = (trainBotT + dt * 0.072) % 1.48;
   draw3DTrain(
-    RAIL_BOT, trainBotT, sc * 1.02,
-    { boilerTop: "#22C55E", boilerLit: "#16A34A", boilerDark: "#14532D", cabLit: "#EF4444", cabDark: "#991B1B" },
+    RAIL_BOT, trainBotT, sc * 1.04,
+    { boilerTop: "#4ADE80", boilerLit: "#16A34A", boilerDark: "#14532D", cabLit: "#EF4444", cabDark: "#991B1B" },
     [
-      { top: "#FDE047", lit: "#EAB308", dark: "#A16207" },
-      { top: "#FB7185", lit: "#E11D48", dark: "#9F1239" },
-      { top: "#38BDF8", lit: "#0284C7", dark: "#075985" }
+      { top: "#FEF08A", lit: "#EAB308", dark: "#854D0E" },
+      { top: "#FDA4AF", lit: "#F43F5E", dark: "#881337" },
+      { top: "#7DD3FC", lit: "#0EA5E9", dark: "#0C4A6E" }
     ],
-    steamPuffs
+    steamPuffs, nowSec
   );
   stampBgMask(MASK_BRIDGE);
 
-  // 4. Rising 3D Cotton Steam Puffs
+  // 4. Rising Fluffy Volumetric 3D Pixar Cotton Steam Puffs
   for (let i = steamPuffs.length - 1; i >= 0; i--) {
     const sp = steamPuffs[i];
-    sp.y -= dt * 20 * sc;
+    sp.y -= dt * 21 * sc;
     sp.x += dt * sp.vx * sc;
-    sp.r += dt * 7 * sc;
-    sp.a -= dt * 0.62;
+    sp.r += dt * 7.5 * sc;
+    sp.a -= dt * 0.60;
     if (sp.a <= 0) { steamPuffs.splice(i, 1); continue; }
-    ctx.fillStyle = `rgba(255,255,255,${sp.a.toFixed(2)})`;
-    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sp.a);
+    const lobes = sp.lobes || [{ dx: 0, dy: 0, s: 1 }];
+    lobes.forEach(lb => {
+      const lx = sp.x + lb.dx * sp.r, ly = sp.y + lb.dy * sp.r, lr = sp.r * lb.s;
+      const cg = ctx.createRadialGradient(lx - lr * 0.3, ly - lr * 0.3, lr * 0.1, lx, ly, lr);
+      cg.addColorStop(0, "#FFFFFF");
+      cg.addColorStop(0.68, "#F1F5F9");
+      cg.addColorStop(1, "#CBD5E1");
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
   }
 
-  // 5. All remaining 3D Cars (Overpass 2 lanes, Bridge 2 lanes, Bottom-Right intersection 4 lanes)
+  // 5. All remaining Pixar 3D Cars (Overpass 2 lanes, Bridge 2 lanes, Bottom-Right intersection 4 lanes)
   const visibleCars = cars.filter(c => !c.under).map(car => {
     car.t = (car.t + dt * car.speed) % 1;
     const pose = samplePolyline(ROAD_PATHS[car.path], car.t);
     return { car, pose };
   });
-  // Depth-sort cars by Y so foreground cars cleanly overlap background cars at intersections
   visibleCars.sort((a, b) => a.pose.y - b.pose.y);
   visibleCars.forEach(({ car, pose }) => {
-    draw3DCar(pose.x, pose.y, pose.ux, pose.uy, sc * 0.95, car.pal);
+    draw3DCar(pose.x, pose.y, pose.ux, pose.uy, sc * 0.97, car.pal, car.variant, nowSec);
   });
 }
 
-function drawLiveMascots(dt) {
+// ============================================================
+// 8C. TRUE 3D PIXAR-STYLE MASCOT FIGURINES (ALL 21 MASCOTS!)
+// ============================================================
+function drawCuteEyes(cx, cy, sep, r) {
+  [-sep, sep].forEach(dx => {
+    ctx.fillStyle = "#1E1B18";
+    ctx.beginPath(); ctx.ellipse(cx + dx, cy, r, r * 1.12, 0, 0, Math.PI * 2); ctx.fill();
+    // Dual Pixar catchlights
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(cx + dx - r * 0.32, cy - r * 0.35, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + dx + r * 0.28, cy + r * 0.28, r * 0.18, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+function draw3DPedestal(x, y, rx, ry, h, isTurn, color) {
+  // Cylinder body
+  const g = ctx.createLinearGradient(x - rx, y, x + rx, y);
+  if (isTurn) {
+    g.addColorStop(0, "#B45309"); g.addColorStop(0.32, "#FEF08A"); g.addColorStop(0.65, "#F59E0B"); g.addColorStop(1, "#78350F");
+  } else {
+    g.addColorStop(0, "#64748B"); g.addColorStop(0.32, "#F8FAFC"); g.addColorStop(0.65, "#CBD5E1"); g.addColorStop(1, "#475569");
+  }
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI);
+  ctx.lineTo(x - rx, y - h);
+  ctx.ellipse(x, y - h, rx, ry, 0, Math.PI, 0, true);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top glossy beveled face
+  const tg = ctx.createRadialGradient(x - rx * 0.3, y - h - ry * 0.3, rx * 0.1, x, y - h, rx);
+  tg.addColorStop(0, "#FFFFFF");
+  tg.addColorStop(0.55, isTurn ? "#FDE047" : (color || "#E2E8F0"));
+  tg.addColorStop(1, isTurn ? "#D97706" : "#94A3B8");
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.ellipse(x, y - h, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = isTurn ? "#FEF9C3" : "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+
+function draw3DMascotModel(mascotId, s, nowSec) {
+  // Local origin (0, 0) is the center-top of the 3D pedestal; figurine stands upward (-Y)
+  if (mascotId === "serigala") {
+    // Bushy 3D tail
+    drawPixarSphere(9 * s, -6 * s, 5.5 * s, 3.6 * s, "#E2E8F0", "#94A3B8", "#475569", 0.3);
+    // Body + fluffy cream chest
+    drawPixarSphere(0, -8.5 * s, 7.8 * s, 8.2 * s, "#CBD5E1", "#64748B", "#334155", 0.35);
+    drawPixarSphere(0, -7.5 * s, 4.6 * s, 5.4 * s, "#FFFFFF", "#F1F5F9", "#CBD5E1", 0.3);
+    // Pointed 3D ears
+    [-6.2, 6.2].forEach(ex => {
+      ctx.fillStyle = "#475569";
+      ctx.beginPath(); ctx.moveTo(ex * s - 3 * s, -22 * s); ctx.lineTo(ex * s + (ex < 0 ? -1.5 : 1.5) * s, -32 * s); ctx.lineTo(ex * s + 3 * s, -22 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#FDA4AF";
+      ctx.beginPath(); ctx.moveTo(ex * s - 1.5 * s, -23 * s); ctx.lineTo(ex * s + (ex < 0 ? -0.8 : 0.8) * s, -29 * s); ctx.lineTo(ex * s + 1.5 * s, -23 * s); ctx.closePath(); ctx.fill();
+    });
+    // Head + cream snout + dark nose
+    drawPixarSphere(0, -19.5 * s, 9.4 * s, 8.6 * s, "#E2E8F0", "#94A3B8", "#475569", 0.45);
+    drawPixarSphere(0, -16.8 * s, 5.4 * s, 3.8 * s, "#FFFFFF", "#F8FAFC", "#CBD5E1", 0.35);
+    drawCuteEyes(0, -20.8 * s, 3.5 * s, 1.55 * s);
+    drawPixarSphere(0, -17.6 * s, 1.9 * s, 1.3 * s, "#475569", "#0F172A", "#020617", 0.7);
+  } else if (mascotId === "singa") {
+    // Body
+    drawPixarSphere(0, -8 * s, 7.8 * s, 8.0 * s, "#FDE68A", "#F59E0B", "#B45309", 0.35);
+    // Fluffy 3D scalloped mane
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      drawPixarSphere(Math.cos(a) * 9.5 * s, -19.5 * s + Math.sin(a) * 9.0 * s, 4.2 * s, 4.2 * s, "#FDBA74", "#C2410C", "#7C2D12", 0.22);
+    }
+    // Round ears + golden face
+    drawPixarSphere(-6.8 * s, -26.5 * s, 2.8 * s, 2.8 * s, "#FDE68A", "#F59E0B", "#B45309", 0.3);
+    drawPixarSphere(6.8 * s, -26.5 * s, 2.8 * s, 2.8 * s, "#FDE68A", "#F59E0B", "#B45309", 0.3);
+    drawPixarSphere(0, -19.5 * s, 8.4 * s, 7.8 * s, "#FEF3C7", "#FBBF24", "#D97706", 0.45);
+    drawPixarSphere(0, -16.8 * s, 4.2 * s, 3.0 * s, "#FFFBEB", "#FDE68A", "#F59E0B", 0.3);
+    drawCuteEyes(0, -20.6 * s, 3.2 * s, 1.5 * s);
+    drawPixarSphere(0, -17.6 * s, 1.7 * s, 1.2 * s, "#92400E", "#451A03", "#290F02", 0.6);
+  } else if (mascotId === "panda") {
+    // Chubby black-and-white body
+    drawPixarSphere(0, -8 * s, 8.2 * s, 8.2 * s, "#FFFFFF", "#F1F5F9", "#94A3B8", 0.4);
+    drawPixarSphere(-6.8 * s, -9.5 * s, 3.0 * s, 4.0 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(6.8 * s, -9.5 * s, 3.0 * s, 4.0 * s, "#475569", "#1E293B", "#020617", 0.3);
+    // Black ears
+    drawPixarSphere(-6.8 * s, -26.5 * s, 3.6 * s, 3.6 * s, "#475569", "#1E293B", "#020617", 0.35);
+    drawPixarSphere(6.8 * s, -26.5 * s, 3.6 * s, 3.6 * s, "#475569", "#1E293B", "#020617", 0.35);
+    // White head + black eye patches
+    drawPixarSphere(0, -19.5 * s, 9.2 * s, 8.4 * s, "#FFFFFF", "#F8FAFC", "#CBD5E1", 0.5);
+    drawPixarSphere(-3.6 * s, -20.2 * s, 3.1 * s, 2.7 * s, "#334155", "#0F172A", "#020617", 0.15);
+    drawPixarSphere(3.6 * s, -20.2 * s, 3.1 * s, 2.7 * s, "#334155", "#0F172A", "#020617", 0.15);
+    drawCuteEyes(0, -20.2 * s, 3.5 * s, 1.35 * s);
+    drawPixarSphere(0, -17.0 * s, 1.6 * s, 1.1 * s, "#334155", "#0F172A", "#020617", 0.6);
+  } else if (mascotId === "kucing") {
+    drawPixarSphere(0, -8 * s, 7.4 * s, 7.8 * s, "#FED7AA", "#FB923C", "#C2410C", 0.4);
+    [-6, 6].forEach(ex => {
+      ctx.fillStyle = "#EA580C";
+      ctx.beginPath(); ctx.moveTo(ex * s - 3 * s, -22 * s); ctx.lineTo(ex * s + (ex < 0 ? -1.5 : 1.5) * s, -31 * s); ctx.lineTo(ex * s + 3 * s, -22 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#FBCFE8";
+      ctx.beginPath(); ctx.moveTo(ex * s - 1.5 * s, -23 * s); ctx.lineTo(ex * s + (ex < 0 ? -0.8 : 0.8) * s, -28.5 * s); ctx.lineTo(ex * s + 1.5 * s, -23 * s); ctx.closePath(); ctx.fill();
+    });
+    drawPixarSphere(0, -19.5 * s, 9.0 * s, 8.2 * s, "#FFEDD5", "#FB923C", "#EA580C", 0.48);
+    drawCuteEyes(0, -20.2 * s, 3.4 * s, 1.55 * s);
+    drawPixarSphere(0, -17.4 * s, 1.5 * s, 1.1 * s, "#FBCFE8", "#F472B6", "#BE185D", 0.6);
+  } else if (mascotId === "kelinci") {
+    drawPixarSphere(0, -8 * s, 7.5 * s, 8.0 * s, "#FCE7F3", "#F9A8D4", "#DB2777", 0.42);
+    // Tall 3D bunny ears
+    [-3.6, 3.6].forEach(ex => {
+      drawPixarSphere(ex * s, -30 * s, 2.8 * s, 7.5 * s, "#FFF1F2", "#FBCFE8", "#EC4899", 0.4);
+      drawPixarSphere(ex * s, -29.5 * s, 1.4 * s, 5.2 * s, "#FDE8F3", "#F472B6", "#BE185D", 0.25);
+    });
+    drawPixarSphere(0, -19.2 * s, 8.8 * s, 8.2 * s, "#FFFFFF", "#FCE7F3", "#F472B6", 0.5);
+    drawCuteEyes(0, -20.0 * s, 3.2 * s, 1.5 * s);
+    drawPixarSphere(0, -17.3 * s, 1.5 * s, 1.1 * s, "#FDA4AF", "#F43F5E", "#BE123C", 0.6);
+  } else if (mascotId === "gajah") {
+    drawPixarSphere(0, -8.5 * s, 8.6 * s, 8.4 * s, "#E0E7FF", "#818CF8", "#4338CA", 0.4);
+    // Big floppy 3D ears
+    drawPixarSphere(-10.5 * s, -19.5 * s, 5.2 * s, 6.8 * s, "#C7D2FE", "#6366F1", "#3730A3", 0.35);
+    drawPixarSphere(10.5 * s, -19.5 * s, 5.2 * s, 6.8 * s, "#C7D2FE", "#6366F1", "#3730A3", 0.35);
+    drawPixarSphere(0, -19.5 * s, 8.8 * s, 8.2 * s, "#E0E7FF", "#818CF8", "#4338CA", 0.48);
+    drawCuteEyes(0, -20.8 * s, 3.3 * s, 1.45 * s);
+    // Cute curved 3D trunk
+    ctx.strokeStyle = "#6366F1"; ctx.lineWidth = 3.8 * s; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, -17.5 * s); ctx.quadraticCurveTo(1.5 * s, -12.5 * s, 4.8 * s, -14.2 * s); ctx.stroke();
+    ctx.strokeStyle = "#C7D2FE"; ctx.lineWidth = 1.4 * s;
+    ctx.beginPath(); ctx.moveTo(-0.5 * s, -17.5 * s); ctx.quadraticCurveTo(1.0 * s, -13.5 * s, 4.0 * s, -14.8 * s); ctx.stroke();
+  } else if (mascotId === "dino") {
+    // Orange dorsal spikes
+    [-26, -21, -15].forEach((sy, idx) => {
+      drawPixarSphere((6.5 + idx * 0.8) * s, sy * s, 2.3 * s, 2.3 * s, "#FED7AA", "#F97316", "#C2410C", 0.4);
+    });
+    drawPixarSphere(0, -8.5 * s, 8.2 * s, 8.5 * s, "#86EFAC", "#22C55E", "#15803D", 0.42);
+    drawPixarSphere(-1.5 * s, -7.8 * s, 4.8 * s, 5.5 * s, "#FEF9C3", "#FDE047", "#CA8A04", 0.35);
+    drawPixarSphere(-0.8 * s, -20 * s, 9.2 * s, 8.2 * s, "#86EFAC", "#22C55E", "#15803D", 0.5);
+    drawCuteEyes(-1.5 * s, -21 * s, 3.1 * s, 1.55 * s);
+  } else if (mascotId === "penguin") {
+    // Orange feet
+    drawPixarSphere(-3.6 * s, -1.6 * s, 2.8 * s, 1.6 * s, "#FDBA74", "#F97316", "#C2410C", 0.4);
+    drawPixarSphere(3.6 * s, -1.6 * s, 2.8 * s, 1.6 * s, "#FDBA74", "#F97316", "#C2410C", 0.4);
+    // Flippers + Navy/Sky body + white belly
+    drawPixarSphere(-8.5 * s, -10.5 * s, 2.6 * s, 5.2 * s, "#38BDF8", "#0369A1", "#0C4A6E", 0.35);
+    drawPixarSphere(8.5 * s, -10.5 * s, 2.6 * s, 5.2 * s, "#38BDF8", "#0369A1", "#0C4A6E", 0.35);
+    drawPixarSphere(0, -11.5 * s, 8.6 * s, 10.6 * s, "#38BDF8", "#0284C7", "#0C4A6E", 0.45);
+    drawPixarSphere(0, -10.5 * s, 5.8 * s, 7.6 * s, "#FFFFFF", "#F8FAFC", "#CBD5E1", 0.4);
+    drawPixarSphere(0, -21.5 * s, 7.8 * s, 7.2 * s, "#38BDF8", "#0284C7", "#0C4A6E", 0.5);
+    drawCuteEyes(0, -21.8 * s, 3.0 * s, 1.45 * s);
+    // Orange 3D beak
+    drawPixarSphere(0, -18.8 * s, 2.8 * s, 1.8 * s, "#FEF08A", "#F97316", "#C2410C", 0.65);
+  } else if (mascotId === "rubah") {
+    // Fluffy white-tipped tail
+    drawPixarSphere(9.5 * s, -7 * s, 5.8 * s, 3.8 * s, "#FDBA74", "#F97316", "#C2410C", 0.35);
+    drawPixarSphere(12.2 * s, -7.8 * s, 3.0 * s, 2.5 * s, "#FFFFFF", "#F8FAFC", "#CBD5E1", 0.4);
+    drawPixarSphere(0, -8 * s, 7.5 * s, 8.0 * s, "#FDBA74", "#F97316", "#C2410C", 0.4);
+    [-6.2, 6.2].forEach(ex => {
+      ctx.fillStyle = "#EA580C";
+      ctx.beginPath(); ctx.moveTo(ex * s - 3 * s, -22 * s); ctx.lineTo(ex * s + (ex < 0 ? -1.8 : 1.8) * s, -32 * s); ctx.lineTo(ex * s + 3 * s, -22 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#1E293B";
+      ctx.beginPath(); ctx.moveTo(ex * s - 1.2 * s, -28.5 * s); ctx.lineTo(ex * s + (ex < 0 ? -1.8 : 1.8) * s, -32 * s); ctx.lineTo(ex * s + 1.2 * s, -28.5 * s); ctx.closePath(); ctx.fill();
+    });
+    drawPixarSphere(0, -19.2 * s, 9.2 * s, 8.0 * s, "#FDBA74", "#F97316", "#C2410C", 0.48);
+    drawPixarSphere(0, -16.2 * s, 5.8 * s, 3.4 * s, "#FFFFFF", "#FFF7ED", "#FED7AA", 0.35);
+    drawCuteEyes(0, -20.2 * s, 3.3 * s, 1.5 * s);
+    drawPixarSphere(0, -17.0 * s, 1.6 * s, 1.1 * s, "#334155", "#0F172A", "#020617", 0.7);
+  } else if (mascotId === "jerapah") {
+    drawPixarSphere(0, -6.5 * s, 7.4 * s, 6.8 * s, "#FEF08A", "#EAB308", "#A16207", 0.4);
+    // Tall 3D neck with spots
+    drawPixarSphere(0, -15.5 * s, 4.0 * s, 7.5 * s, "#FEF08A", "#EAB308", "#A16207", 0.4);
+    drawPixarSphere(-1.2 * s, -14 * s, 1.5 * s, 1.5 * s, "#B45309", "#92400E", "#78350F", 0.2);
+    drawPixarSphere(1.6 * s, -17 * s, 1.3 * s, 1.3 * s, "#B45309", "#92400E", "#78350F", 0.2);
+    // Ossicones (little horns)
+    [-3.2, 3.2].forEach(hx => {
+      ctx.strokeStyle = "#B45309"; ctx.lineWidth = 1.6 * s;
+      ctx.beginPath(); ctx.moveTo(hx * s, -28 * s); ctx.lineTo(hx * s, -33.5 * s); ctx.stroke();
+      drawPixarSphere(hx * s, -34 * s, 1.7 * s, 1.7 * s, "#D97706", "#92400E", "#451A03", 0.5);
+    });
+    drawPixarSphere(0, -25.5 * s, 7.6 * s, 6.8 * s, "#FEF9C3", "#FACC15", "#CA8A04", 0.48);
+    drawCuteEyes(0, -26.2 * s, 2.8 * s, 1.4 * s);
+  } else if (mascotId === "kurakura") {
+    // Flippers
+    drawPixarSphere(-8.5 * s, -4.5 * s, 3.2 * s, 2.2 * s, "#86EFAC", "#22C55E", "#15803D", 0.35);
+    drawPixarSphere(8.5 * s, -4.5 * s, 3.2 * s, 2.2 * s, "#86EFAC", "#22C55E", "#15803D", 0.35);
+    // Domed 3D emerald shell with gold rim
+    drawPixarSphere(0, -9.2 * s, 10.2 * s, 7.8 * s, "#6EE7B7", "#059669", "#064E3B", 0.5);
+    ctx.strokeStyle = "#FDE047"; ctx.lineWidth = 1.6 * s;
+    ctx.beginPath(); ctx.ellipse(0, -5.2 * s, 9.6 * s, 3.0 * s, 0, 0, Math.PI); ctx.stroke();
+    // Cute head sticking up
+    drawPixarSphere(0, -18.5 * s, 6.6 * s, 6.2 * s, "#BBF7D0", "#22C55E", "#15803D", 0.5);
+    drawCuteEyes(0, -19.2 * s, 2.5 * s, 1.4 * s);
+  } else if (mascotId === "mobil") {
+    // Glossy 3D Pixar Race Car Figurine
+    drawPixarSphere(-7.5 * s, -3.5 * s, 3.2 * s, 3.2 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(7.5 * s, -3.5 * s, 3.2 * s, 3.2 * s, "#475569", "#1E293B", "#020617", 0.3);
+    // Spoiler
+    ctx.fillStyle = "#B91C1C";
+    ctx.beginPath(); ctx.roundRect(-11.5 * s, -15.5 * s, 5.5 * s, 2.8 * s, 1.2 * s); ctx.fill();
+    // Sleek sculpted red race body
+    drawPixarSphere(0, -8.5 * s, 12.2 * s, 6.2 * s, "#FCA5A5", "#EF4444", "#991B1B", 0.55);
+    // White racing stripe
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.ellipse(0, -11.5 * s, 9.0 * s, 1.4 * s, 0, 0, Math.PI * 2); ctx.fill();
+    // Curved blue glass cockpit
+    drawPixarSphere(-0.5 * s, -13.8 * s, 6.4 * s, 4.4 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.8);
+    // Headlights
+    drawPixarSphere(9.8 * s, -8.0 * s, 2.0 * s, 1.8 * s, "#FFFFFF", "#FEF08A", "#EAB308", 0.85);
+  } else if (mascotId === "roket") {
+    // Glowing thruster flame
+    const fl = (1 + Math.sin(nowSec * 24) * 0.25) * s;
+    drawPixarSphere(0, -2.5 * s, 3.6 * fl, 4.5 * fl, "#FEF9C3", "#F97316", "#DC2626", 0.7);
+    // Swept crimson fins
+    ctx.fillStyle = "#E11D48";
+    ctx.beginPath(); ctx.moveTo(-6 * s, -12 * s); ctx.lineTo(-11.5 * s, -3 * s); ctx.lineTo(-4 * s, -5 * s); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6 * s, -12 * s); ctx.lineTo(11.5 * s, -3 * s); ctx.lineTo(4 * s, -5 * s); ctx.closePath(); ctx.fill();
+    // Cylindrical white-and-red 3D rocket body
+    drawPixarSphere(0, -16.5 * s, 7.2 * s, 12.8 * s, "#FFFFFF", "#F1F5F9", "#94A3B8", 0.6);
+    // Crimson nose cone
+    ctx.fillStyle = "#F43F5E";
+    ctx.beginPath(); ctx.moveTo(-5.8 * s, -24.5 * s); ctx.quadraticCurveTo(0, -35 * s, 5.8 * s, -24.5 * s); ctx.closePath(); ctx.fill();
+    // Glowing cyan porthole window
+    drawPixarSphere(0, -17.5 * s, 3.6 * s, 3.6 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.85);
+  } else if (mascotId === "pesawat") {
+    // Wings
+    drawPixarSphere(0, -11.5 * s, 13.8 * s, 3.4 * s, "#93C5FD", "#3B82F6", "#1D4ED8", 0.5);
+    // Tail fin
+    ctx.fillStyle = "#2563EB";
+    ctx.beginPath(); ctx.moveTo(-2.5 * s, -18 * s); ctx.lineTo(0, -27 * s); ctx.lineTo(2.5 * s, -18 * s); ctx.closePath(); ctx.fill();
+    // Chunky Pixar fuselage
+    drawPixarSphere(0, -13.5 * s, 8.2 * s, 7.4 * s, "#DBEAFE", "#3B82F6", "#1E40AF", 0.55);
+    // Glass canopy
+    drawPixarSphere(0, -17.2 * s, 4.8 * s, 3.2 * s, "#FFFFFF", "#7DD3FC", "#0284C7", 0.85);
+    // Spinning nose propeller
+    const pAng = nowSec * 18;
+    ctx.save(); ctx.translate(0, -11.5 * s); ctx.rotate(pAng);
+    ctx.fillStyle = "rgba(254, 240, 138, 0.75)";
+    ctx.beginPath(); ctx.ellipse(0, 0, 5.8 * s, 1.3 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    drawPixarSphere(0, -11.5 * s, 2.0 * s, 2.0 * s, "#FCA5A5", "#EF4444", "#991B1B", 0.7);
+  } else if (mascotId === "kereta") {
+    // Miniature Pixar Steam Engine Figurine
+    drawPixarSphere(-5.5 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#FEF08A", "#F59E0B", "#92400E", 0.4);
+    drawPixarSphere(5.5 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#FEF08A", "#F59E0B", "#92400E", 0.4);
+    drawPixarSphere(0, -10.5 * s, 10.2 * s, 7.2 * s, "#FCA5A5", "#DC2626", "#7F1D1D", 0.5);
+    drawPixarSphere(3.5 * s, -12.5 * s, 5.8 * s, 5.4 * s, "#64748B", "#1E293B", "#020617", 0.45);
+    // Smokestack
+    drawPixarSphere(4.5 * s, -20.5 * s, 2.6 * s, 3.8 * s, "#FEF08A", "#F59E0B", "#78350F", 0.7);
+    // Cab
+    drawPixarSphere(-4.5 * s, -16.5 * s, 5.6 * s, 6.2 * s, "#FEF08A", "#EF4444", "#991B1B", 0.45);
+    drawPixarSphere(7.8 * s, -12.5 * s, 2.2 * s, 2.2 * s, "#FFFFFF", "#FEF9C3", "#F59E0B", 0.9);
+  } else if (mascotId === "kapal") {
+    // 3D Ship hull
+    drawPixarSphere(0, -7.2 * s, 11.4 * s, 5.6 * s, "#E0F2FE", "#0284C7", "#0C4A6E", 0.5);
+    ctx.strokeStyle = "#EF4444"; ctx.lineWidth = 2.0 * s;
+    ctx.beginPath(); ctx.ellipse(0, -6.5 * s, 10.6 * s, 2.4 * s, 0, 0, Math.PI); ctx.stroke();
+    // White bridge cabin + yellow smokestack
+    drawPixarSphere(0, -13.8 * s, 7.6 * s, 5.4 * s, "#FFFFFF", "#F1F5F9", "#94A3B8", 0.55);
+    drawPixarSphere(0, -21.0 * s, 2.8 * s, 4.0 * s, "#FEF9C3", "#FACC15", "#B45309", 0.7);
+    drawPixarSphere(-3 * s, -13.5 * s, 1.6 * s, 1.6 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.8);
+    drawPixarSphere(3 * s, -13.5 * s, 1.6 * s, 1.6 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.8);
+  } else if (mascotId === "pemadam") {
+    // Fire Truck 3D Figurine
+    drawPixarSphere(-6.2 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(6.2 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(0, -10.8 * s, 11.2 * s, 7.6 * s, "#FCA5A5", "#EF4444", "#991B1B", 0.52);
+    // Silver ladder bar on top
+    ctx.fillStyle = "#E2E8F0";
+    ctx.beginPath(); ctx.roundRect(-8.5 * s, -19.2 * s, 14.5 * s, 2.4 * s, 1.2 * s); ctx.fill();
+    // Flashing siren beacon
+    const blink = Math.sin(nowSec * 14) > 0;
+    drawPixarSphere(4.5 * s, -20.5 * s, 2.3 * s, 2.3 * s, "#FFFFFF", blink ? "#38BDF8" : "#FB7185", blink ? "#0284C7" : "#BE123C", 0.9);
+    // Windshield
+    drawPixarSphere(5.5 * s, -12.5 * s, 3.8 * s, 3.0 * s, "#E0F2FE", "#7DD3FC", "#0369A1", 0.8);
+  } else if (mascotId === "helikopter") {
+    // Skids
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.8 * s;
+    ctx.beginPath(); ctx.moveTo(-7.5 * s, -2.5 * s); ctx.lineTo(7.5 * s, -2.5 * s); ctx.stroke();
+    // Tail boom
+    ctx.strokeStyle = "#D97706"; ctx.lineWidth = 3.6 * s; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-5 * s, -12 * s); ctx.lineTo(-12.5 * s, -15 * s); ctx.stroke();
+    // Chunky amber-orange body + bubble glass canopy
+    drawPixarSphere(0, -12.5 * s, 9.2 * s, 7.6 * s, "#FDE68A", "#F59E0B", "#B45309", 0.5);
+    drawPixarSphere(3.2 * s, -13.2 * s, 5.2 * s, 4.5 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.85);
+    // Spinning 3D top rotor blades
+    const rW = Math.max(2.5, Math.abs(Math.cos(nowSec * 20)) * 13.5) * s;
+    ctx.strokeStyle = "#1E293B"; ctx.lineWidth = 2.0 * s;
+    ctx.beginPath(); ctx.moveTo(0, -19.5 * s); ctx.lineTo(0, -23.5 * s); ctx.stroke();
+    ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+    ctx.beginPath(); ctx.ellipse(0, -23.8 * s, rW, 1.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (mascotId === "bus") {
+    // Pixar Yellow School Bus Figurine
+    drawPixarSphere(-6.2 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(6.2 * s, -3.2 * s, 2.8 * s, 2.8 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(0, -11.5 * s, 11.4 * s, 8.2 * s, "#FEF9C3", "#FACC15", "#A16207", 0.52);
+    // Dark tinted bus windows
+    [-5.2, 0, 5.2].forEach(wx => {
+      drawPixarSphere(wx * s, -13.2 * s, 2.4 * s, 2.4 * s, "#E0F2FE", "#38BDF8", "#0C4A6E", 0.8);
+    });
+    // Black stripe
+    ctx.strokeStyle = "#1E293B"; ctx.lineWidth = 1.6 * s;
+    ctx.beginPath(); ctx.moveTo(-9.5 * s, -8.5 * s); ctx.lineTo(9.5 * s, -8.5 * s); ctx.stroke();
+  } else if (mascotId === "skuter") {
+    // Cute Pink Vespa 3D Scooter Figurine
+    drawPixarSphere(-5.8 * s, -3.5 * s, 3.0 * s, 3.0 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(5.8 * s, -3.5 * s, 3.0 * s, 3.0 * s, "#475569", "#1E293B", "#020617", 0.3);
+    drawPixarSphere(-2.5 * s, -9.2 * s, 7.6 * s, 5.4 * s, "#FBCFE8", "#EC4899", "#9D174D", 0.52);
+    // Front shield & handlebars
+    drawPixarSphere(4.8 * s, -13.5 * s, 3.6 * s, 7.5 * s, "#FCE7F3", "#F472B6", "#BE185D", 0.55);
+    // Round glowing headlamp
+    drawPixarSphere(6.6 * s, -19.2 * s, 2.8 * s, 2.6 * s, "#FFFFFF", "#FEF08A", "#EAB308", 0.9);
+  } else if (mascotId === "kapalselam") {
+    // Yellow Submarine 3D Figurine
+    // Conning tower + periscope
+    ctx.strokeStyle = "#92400E"; ctx.lineWidth = 2.0 * s; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, -21 * s); ctx.lineTo(0, -26.5 * s); ctx.lineTo(3.5 * s, -26.5 * s); ctx.stroke();
+    drawPixarSphere(0, -18.5 * s, 4.4 * s, 4.2 * s, "#FEF9C3", "#F59E0B", "#B45309", 0.5);
+    // Hull
+    drawPixarSphere(0, -10.5 * s, 11.4 * s, 6.8 * s, "#FEF9C3", "#FACC15", "#B45309", 0.55);
+    // Glowing cyan glass dome viewport
+    drawPixarSphere(4.8 * s, -10.8 * s, 3.8 * s, 3.5 * s, "#FFFFFF", "#38BDF8", "#0369A1", 0.9);
+    drawPixarSphere(-3.5 * s, -10.8 * s, 2.2 * s, 2.2 * s, "#E0F2FE", "#38BDF8", "#0369A1", 0.8);
+  } else {
+    drawPixarSphere(0, -14 * s, 9 * s, 9 * s, "#FFFFFF", "#F59E0B", "#B45309", 0.5);
+  }
+}
+
+function drawBoardParticles(dt) {
+  for (let i = boardParticles.length - 1; i >= 0; i--) {
+    const bp = boardParticles[i];
+    bp.x += bp.vx * dt;
+    bp.y += bp.vy * dt;
+    bp.a -= dt * 1.45;
+    if (bp.a <= 0) { boardParticles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, bp.a);
+    ctx.fillStyle = bp.color;
+    ctx.beginPath();
+    ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawLiveMascots(dt, nowSec) {
   const visiblePlayers = state.players.filter(p => p.ready && p.visualTile >= 1 && !p.kicked);
   const tileGroups = {};
   visiblePlayers.forEach(p => {
@@ -2547,77 +3282,93 @@ function drawLiveMascots(dt) {
   // Compact 5-slot formation inside 1 single tile!
   const SLOT_OFFSETS = {
     1: [[0, 0]],
-    2: [[-0.014, -0.004], [0.014, 0.005]],
-    3: [[-0.016, -0.005], [0, 0.008], [0.016, -0.005]],
-    4: [[-0.013, -0.013], [0.013, -0.013], [-0.013, 0.012], [0.013, 0.012]],
-    5: [[-0.012, -0.014], [0.012, -0.014], [-0.018, 0.011], [0, 0.015], [0.018, 0.011]]
+    2: [[-0.015, -0.005], [0.015, 0.006]],
+    3: [[-0.017, -0.006], [0, 0.009], [0.017, -0.006]],
+    4: [[-0.014, -0.013], [0.014, -0.013], [-0.014, 0.012], [0.014, 0.012]],
+    5: [[-0.013, -0.014], [0.013, -0.014], [-0.019, 0.011], [0, 0.016], [0.019, 0.011]]
   };
 
   // Highlight active player's tile cleanly
   const activeP = (state.phase !== "ready" && state.phase !== "setup") ? state.players[state.turnIdx] : null;
   if (activeP && activeP.visualTile >= 1) {
-    const actCtr = tileCenterScreen(activeP.visualTile);
+    const actCtr = activeP.animXY
+      ? boardCornerLerp(activeP.animXY.u, activeP.animXY.v)
+      : tileCenterScreen(activeP.visualTile);
+    const pulse = 1 + Math.sin(nowSec * 5.5) * 0.06;
     ctx.save();
     ctx.strokeStyle = "rgba(255, 224, 92, 0.95)";
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.ellipse(actCtr.x, actCtr.y + 3, W * 0.026, H * 0.024, 0, 0, Math.PI * 2);
+    ctx.ellipse(actCtr.x, actCtr.y + 4, W * 0.025 * pulse, H * 0.023 * pulse, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  const tokenR = Math.max(10, W * 0.0135); // Compact so 5 original mascots fit comfortably inside 1 tile!
+  const sc = Math.max(0.68, W / 1344);
+  const figScale = sc * 0.96;
 
-  visiblePlayers.forEach(p => {
-    if (p.hopY > 0) p.hopY = Math.max(0, p.hopY - dt * 95);
-    const ctr = tileCenterScreen(p.visualTile);
+  // Compute screen coordinates & sort by Y for authentic 3D depth overlap
+  const renderList = visiblePlayers.map((p, idx) => {
+    if (p.hopY > 0 && !p.animXY) p.hopY = Math.max(0, p.hopY - dt * 95);
+    const ctr = p.animXY
+      ? boardCornerLerp(p.animXY.u, p.animXY.v)
+      : tileCenterScreen(p.visualTile);
     const group = tileGroups[Math.round(p.visualTile)] || [p];
     const slotIdx = group.indexOf(p);
     const offsets = SLOT_OFFSETS[Math.min(5, group.length)] || SLOT_OFFSETS[5];
-    const [ox, oy] = offsets[Math.min(slotIdx, offsets.length - 1)];
+    const [ox, oy] = p.animXY ? [0, 0] : offsets[Math.min(slotIdx, offsets.length - 1)];
+    const baseX = ctr.x + ox * W;
+    const baseY = ctr.y + oy * H + 5 * sc;
+    return { p, idx, baseX, baseY };
+  });
+  renderList.sort((a, b) => a.baseY - b.baseY);
 
-    const px = ctr.x + ox * W;
-    const py = ctr.y + oy * H - p.hopY;
+  renderList.forEach(({ p, idx, baseX, baseY }) => {
     const isTurn = (activeP === p);
+    const idleBob = Math.sin(nowSec * 3.8 + idx * 1.3) * 1.8 * sc;
+    const jumpLift = (p.hopY || 0) * sc;
+    const squash = jumpLift > 2 ? 1.07 : (1 + Math.sin(nowSec * 3.8 + idx * 1.3) * 0.025);
+    const py = baseY - jumpLift - idleBob;
 
     ctx.save();
-    // Ground shadow
-    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    // 1. Soft 3D Ground Contact Shadow on tile (shrinks slightly as mascot jumps higher)
+    const shScale = Math.max(0.55, 1 - jumpLift / (65 * sc));
+    const sg = ctx.createRadialGradient(baseX, baseY + 2 * sc, 1, baseX, baseY + 2 * sc, 15 * figScale * shScale);
+    sg.addColorStop(0, "rgba(15, 23, 42, 0.45)");
+    sg.addColorStop(0.65, "rgba(15, 23, 42, 0.18)");
+    sg.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.ellipse(px, ctr.y + oy * H + tokenR * 0.55, tokenR * 0.85, tokenR * 0.38, 0, 0, Math.PI * 2);
+    ctx.ellipse(baseX, baseY + 2 * sc, 15.5 * figScale * shScale, 7.2 * figScale * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Circular clipped original mascot sprite
-    ctx.beginPath();
-    ctx.arc(px, py - tokenR * 0.2, tokenR, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fill();
+    // 2. Sculpted 3D Beveled Game-Piece Pedestal
+    draw3DPedestal(baseX, py, 12.2 * figScale, 5.4 * figScale, 4.6 * figScale, isTurn, p.mascot.color);
 
-    const im = mascotImages[p.mascot.id];
-    if (im && im.complete && im.naturalWidth > 0) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py - tokenR * 0.2, tokenR - 1.5, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(im, px - tokenR, py - tokenR * 1.2, tokenR * 2, tokenR * 2);
-      ctx.restore();
+    // 3. True 3D Pixar-Style Mascot Figurine standing on the pedestal
+    ctx.save();
+    ctx.translate(baseX, py - 4.4 * figScale);
+    if (p.tiltAngle) ctx.rotate(p.tiltAngle);
+    ctx.scale(1 / Math.sqrt(squash), squash);
+    draw3DMascotModel(p.mascot.id, figScale, nowSec);
+    ctx.restore();
+
+    // 4. Crisp Name Pill above every ready 3D mascot
+    const labelY = py - 44 * figScale;
+    ctx.fillStyle = isTurn ? "#D97706" : "rgba(45, 34, 30, 0.88)";
+    ctx.beginPath();
+    ctx.roundRect(baseX - 21 * sc, labelY, 42 * sc, 13.5 * sc, 6.5 * sc);
+    ctx.fill();
+    if (isTurn) {
+      ctx.strokeStyle = "#FEF08A";
+      ctx.lineWidth = 1.2 * sc;
+      ctx.stroke();
     }
-
-    // Crisp rim border
-    ctx.beginPath();
-    ctx.arc(px, py - tokenR * 0.2, tokenR, 0, Math.PI * 2);
-    ctx.strokeStyle = isTurn ? "#FFD24A" : "#FFFFFF";
-    ctx.lineWidth = isTurn ? 3 : 2;
-    ctx.stroke();
-
-    // Name pill above every ready mascot so tile-by-tile movement is unmistakable
-    ctx.fillStyle = isTurn ? "#D97706" : "rgba(45, 34, 30, 0.86)";
-    ctx.beginPath(); ctx.roundRect(px - 20, py - tokenR * 2.05, 40, 13, 6); ctx.fill();
     ctx.fillStyle = isTurn ? "#FEF9C3" : "#FFFFFF";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = `900 8.5px Nunito, sans-serif`;
-    ctx.fillText(p.name, px, py - tokenR * 2.05 + 6.8);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `900 ${Math.max(8, 8.8 * sc).toFixed(1)}px Nunito, sans-serif`;
+    ctx.fillText(p.name, baseX, labelY + 7.0 * sc);
     ctx.restore();
   });
 }
@@ -2625,10 +3376,12 @@ function drawLiveMascots(dt) {
 let lastTime = performance.now();
 function renderLoop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const nowSec = now / 1000;
   lastTime = now;
   ctx.clearRect(0, 0, W, H);
-  drawMovingVehicles(dt);
-  drawLiveMascots(dt);
+  drawMovingVehicles(dt, nowSec);
+  drawLiveMascots(dt, nowSec);
+  drawBoardParticles(dt);
   requestAnimationFrame(renderLoop);
 }
 
